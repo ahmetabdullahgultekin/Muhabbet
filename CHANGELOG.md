@@ -14,6 +14,13 @@ breaking changes; 1.0.0 is reserved for the first release that ships end-to-end 
   option, which it then wrote back on the next edit. (#377)
 
 ### Fixed
+- **A long message disconnected the chat instead of being refused.** `ValidationRules.MESSAGE_MAX_LENGTH`
+  allows 10,000 characters, but Tomcat's WebSocket text buffer defaulted to 8,192 and nothing raised
+  it, so a message the application had declared legal was rejected by the transport before
+  `handleTextMessage` ran — a 1009 close, not a readable "message too long". Both frame buffers are
+  now set explicitly to 64 KiB, which leaves room for the largest frame the app can produce
+  (10,850 characters measured, envelope included) while keeping the transport bounded; oversized
+  content is still refused by `MessageService` with `MSG_CONTENT_TOO_LONG`. (#493)
 - **The KVKK privacy screen did nothing.** Read receipts, last seen and about visibility were
   `remember { mutableStateOf }` seeded with the most permissive setting: nothing loaded on open,
   nothing saved on change, and reopening reported "everyone" to a user who may have chosen
