@@ -28,7 +28,7 @@ The full text lives in `CHANGELOG.md`; this is the index.
 | Version | Date | What it was |
 |---|---|---|
 | 0.2.0 | 2026-08-12 | First build a user could log in with, and the first with working media. Prior builds pointed at the wrong API host. |
-| 0.3.0 – 0.3.6 | 2026-08-13 → 2026-08-16 | The design-system and de-cloning work, plus device-driven fixes. See CHANGELOG. |
+| 0.3.0 – 0.3.6 | 2026-08-15 → 2026-08-17 | The design-system and de-cloning work, plus device-driven fixes. See CHANGELOG. |
 | **0.3.7** | 2026-08-17 | **Withdrawn — crashes on launch (#633).** Do not install. |
 | 0.3.8 | 2026-08-17 | Undoes 0.3.7 and carries the two fixes queued behind it. |
 | 0.3.9 | 2026-08-17 | Fixes found by the owner using 0.3.8 on a real phone; each reproduced, then re-checked on the emulator. |
@@ -38,7 +38,7 @@ The full text lives in `CHANGELOG.md`; this is the index.
 
 Milestone `0.4.0 — Installable` has no open issues (24 closed) but **no 0.4.0 release exists**.
 Either its exit criteria were absorbed into the 0.3.x patches or the release step was skipped; the
-tracker cannot tell you which. Work continued under `0.4 — the app tells the truth` (15 open) and
+tracker cannot tell you which. Work continued under `0.4 — the app tells the truth` (16 open) and
 `0.5.0 — Honest` (50 open) without a version being cut. Decide and record it before promising 0.4.0.
 
 ## Planned

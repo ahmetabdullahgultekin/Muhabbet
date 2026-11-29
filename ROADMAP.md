@@ -12,13 +12,13 @@ Last revised 2026-11-29.
 Every number below was read from the repository and the GitHub API on 2026-11-29, not carried
 forward from an earlier revision. Re-measure before quoting them again.
 
-- **Latest release: `v0.3.10`**, tagged 2026-08-18 and published 2026-08-21. It is the thirteenth
-  release of the 0.3 line and the last one cut. **Nothing has been released in the ~14 weeks since**,
+- **Latest release: `v0.3.10`**, tagged 2026-08-18 and published 2026-08-21. It is the last of the
+  eleven `v0.3.x` tags and the last release cut. **Nothing has been released in the ~14 weeks since**,
   while work continued on `dev` (the integration branch) and merged to `main` through PRs.
 - **`v0.3.7` remains withdrawn** — it crashed on launch for every user (#633); `v0.3.8` exists to
   undo it. Release notes for both say so; keep that honesty in the record.
 - **The tracker holds 425 open and 230 closed issues.** Milestone counters (which include pull
-  requests): `0.4.0 — Installable` 0 open / 24 closed, `0.4 — the app tells the truth` 15 open /
+  requests): `0.4.0 — Installable` 0 open / 24 closed, `0.4 — the app tells the truth` 16 open /
   34 closed, `0.5.0 — Honest` 50 open, `0.6.0 — Reachable` 60 open, `0.7.0 — Live` 19 open,
   `1.0.0 — Encrypted` 8 open. The Tier 1/2/3 thematic milestones are all empty.
 - **`0.4.0 — Installable` has no open items but was never released as 0.4.0.** Either its exit
