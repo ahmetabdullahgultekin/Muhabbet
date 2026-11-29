@@ -1,5 +1,10 @@
 # WhatsApp Feature Gap Analysis — Launch Readiness
 
+> **HISTORICAL — 2026-03-14; checked 2026-11-29.** The gap list has moved a long way since (0.3.10
+> fixed blocking, archiving, muting, app lock, transcription and delivery receipts, among others), so
+> do not use this to plan. Current state: `ROADMAP.md` → "Where we are"; the inventory is the issue
+> tracker. This note also predates the de-cloning work — the UI no longer mirrors WhatsApp.
+
 > **Date:** 2026-03-14
 > **Goal:** Identify what Muhabbet needs to be a credible WhatsApp alternative for Turkey's 85M users
 > **Scope:** Feature-by-feature comparison against WhatsApp 2026, prioritized by launch readiness
