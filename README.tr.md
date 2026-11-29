@@ -16,10 +16,10 @@ Türkiye odaklı mesajlaşma platformu. Gizlilik önceliklidir, KVKK uyumludur v
 
 | Katman | Teknoloji |
 |---|---|
-| Backend | Spring Boot 4, Kotlin 2.3.10, PostgreSQL 16, Redis 7, MinIO |
+| Backend | Spring Boot 4.1, Kotlin 2.4.10, PostgreSQL 16, Redis 7, MinIO |
 | Mobil | Compose Multiplatform, Ktor, Koin, Decompose, SQLDelight |
 | Shared | Kotlin Multiplatform + `kotlinx.serialization` |
-| Altyapı | Docker Compose, nginx, GitHub Actions |
+| Altyapı | Docker Compose, Traefik, GitHub Actions |
 
 ## Proje Yapısı
 
@@ -78,10 +78,13 @@ curl http://localhost:8080/actuator/health
 
 ## Dokümantasyon
 
+- Doküman dizini: [`docs/INDEX.md`](docs/INDEX.md)
 - API sözleşmesi: [`docs/api-contract.md`](docs/api-contract.md)
 - Yol haritası: [`ROADMAP.md`](ROADMAP.md)
+- Sürüm planı: [`docs/RELEASE_PLAN.md`](docs/RELEASE_PLAN.md)
 - Değişiklik geçmişi: [`CHANGELOG.md`](CHANGELOG.md)
-- Gizlilik politikası: [`docs/privacy-policy.md`](docs/privacy-policy.md)
+- Hukuki metinler (gizlilik politikası, KVKK aydınlatma ve açık rıza, kullanım koşulları):
+  [`docs/legal/`](docs/legal/)
 - QA dokümanları: [`docs/qa/`](docs/qa/)
 
 ## Katkı ve Güvenlik
@@ -91,7 +94,7 @@ curl http://localhost:8080/actuator/health
 
 ## Lisans
 
-Özel depo — tüm hakları saklıdır.
+MIT — bkz. [`LICENSE`](LICENSE).
 
 
 ---

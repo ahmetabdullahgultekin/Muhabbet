@@ -1,12 +1,24 @@
 # Muhabbet — API Contract
 ### REST + WebSocket Protocol Specification
 
+> **Reviewed 2026-11-29 — partially current.** The hosts below were corrected against the deployed
+> stack and `ApiClient.kt` on this date. **The endpoint list is not complete:** it documents 15 of
+> the 111 request mappings served by 36 controllers, and it has not been re-audited endpoint by
+> endpoint since it was written. It is accurate where it is specific (envelope, auth, WebSocket
+> discriminators); treat absence as "undocumented", not "does not exist". The authoritative list of
+> what the server answers is the controller set under
+> `backend/src/main/kotlin/com/muhabbet/*/adapter/in/web/`.
+
 ---
 
 ## Base URL
 - **Development:** `http://localhost:8080/api/v1`
-- **Production:** `https://muhabbet.rollingcatsoftware.com/api/v1`
-- **WebSocket:** `wss://muhabbet.rollingcatsoftware.com/ws?token={jwt_access_token}`
+- **Production:** `https://muhabbet-api.rollingcatsoftware.com/api/v1`
+- **WebSocket:** `wss://muhabbet-api.rollingcatsoftware.com/ws?token={jwt_access_token}`
+
+> The older `muhabbet.rollingcatsoftware.com` host is **not** the API — Traefik only ever routed
+> `muhabbet-api.rollingcatsoftware.com`. See `CHANGELOG.md` (the 0.3.x entry about the wrong API
+> host) and `CLAUDE.md` → "Hosts".
 
 ## Authentication
 All endpoints (except auth) require JWT in Authorization header:
