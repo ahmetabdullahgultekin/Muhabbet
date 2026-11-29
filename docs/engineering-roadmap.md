@@ -1,8 +1,13 @@
 # Muhabbet — Engineering Roadmap
 
+> **HISTORICAL — February 13, 2026; checked 2026-11-29.** This is not the current roadmap. The
+> authoritative documents are [`../ROADMAP.md`](../ROADMAP.md) (versioning, method, where we are) and
+> [`RELEASE_PLAN.md`](RELEASE_PLAN.md) (what ships in which version). Kept for the engineering
+> sequencing argument it makes, not for its dates or counts.
+
 > **Author**: Lead Engineer
 > **Date**: February 13, 2026
-> **Status**: Living document — updated as priorities shift
+> **Status**: Historical — superseded by `ROADMAP.md`
 
 ---
 
