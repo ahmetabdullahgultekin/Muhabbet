@@ -14,6 +14,16 @@ breaking changes; 1.0.0 is reserved for the first release that ships end-to-end 
   option, which it then wrote back on the next edit. (#377)
 
 ### Fixed
+- **A wrong HTTP verb was reported as a server outage.** `GlobalExceptionHandler`'s catch-all
+  `@ExceptionHandler(Exception::class)` also caught Spring MVC's client-error family, so a `DELETE`
+  on a GET/PATCH endpoint — and every other caller mistake below — came back as 500
+  `INTERNAL_ERROR` at ERROR level with a stack trace. The client could not tell it apart from a real
+  backend fault. Now each answers its own status and is logged as a client mistake: 405 with the
+  `Allow` header RFC 9110 requires, 415 for an unreadable `Content-Type`, 406 for an `Accept` we
+  cannot satisfy, 404 at DEBUG for an address that maps to nothing (scanners are relentless), 413
+  reusing `MEDIA_TOO_LARGE` for an over-limit upload, and 400 for a missing required query
+  parameter, header or multipart part. `MissingPathVariableException` and a torn
+  `MultipartException` deliberately stay 500 — both can mean our own bug, not the caller's. (#472)
 - **The KVKK privacy screen did nothing.** Read receipts, last seen and about visibility were
   `remember { mutableStateOf }` seeded with the most permissive setting: nothing loaded on open,
   nothing saved on change, and reopening reported "everyone" to a user who may have chosen
