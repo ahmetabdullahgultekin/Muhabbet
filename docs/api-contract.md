@@ -75,9 +75,17 @@ Verify OTP and receive JWT tokens.
   "phoneNumber": "+905321234567",
   "otp": "123456",
   "deviceName": "Samsung Galaxy S24",
-  "platform": "android"
+  "platform": "android",
+  "twoStepPin": null
 }
 ```
+
+`twoStepPin` is optional and only relevant when the account has two-step verification on (#566).
+The client cannot know that in advance, so the exchange is: send without it, receive
+`AUTH_2FA_PIN_REQUIRED`, then send **the same code** again with the PIN. Repeating the code is
+correct and costs nothing — the server hands back the attempt it claimed, because a code it found
+correct was never a guess. `POST /api/v1/auth/firebase-verify` takes the same field and applies the
+same gate; gating one path and not the other would leave the ungated one as a bypass.
 
 **Response (200):**
 ```json
@@ -99,6 +107,9 @@ Verify OTP and receive JWT tokens.
 | `AUTH_OTP_INVALID` | 401 | Wrong OTP code |
 | `AUTH_OTP_EXPIRED` | 401 | OTP has expired |
 | `AUTH_OTP_MAX_ATTEMPTS` | 401 | Too many wrong attempts |
+| `AUTH_2FA_PIN_REQUIRED` | 403 | Code accepted; the account needs its two-step PIN too |
+| `AUTH_2FA_PIN_INVALID` | 401 | Wrong two-step PIN |
+| `AUTH_2FA_LOCKED` | 429 | Five wrong PINs; locked for 15 minutes, correct PIN included |
 
 ---
 
@@ -370,6 +381,7 @@ stored is rejected with `MSG_DUPLICATE`, so a retried POST cannot post the messa
 | `VALIDATION_ERROR` | 400 | `messageId` is not a UUID |
 | `MSG_EMPTY_CONTENT` | 400 | Content is blank |
 | `MSG_CONTENT_TOO_LONG` | 400 | Content exceeds the limit |
+| `MSG_MEDIA_NOT_ACCESSIBLE` | 400 | `mediaUrl`/`thumbnailUrl` is not on an origin this server publishes media from (#679) |
 | `MSG_NOT_MEMBER` | 403 | Caller is not a member of the conversation |
 | `MSG_ANNOUNCEMENT_ONLY` | 403 | Group accepts messages from admins only |
 | `MSG_DUPLICATE` | 409 | A message with this id has already been stored |
@@ -655,6 +667,13 @@ All frames are JSON with a `type` discriminator:
 }
 ```
 
+**Every `message.send` is answered by exactly one `ack`** — never by an `error` frame (#725). A
+refusal arrives as `"status": "ERROR"` with `errorCode` set to the real `ErrorCode`, including
+`RATE_LIMITED` when the send was over the limit. Only `error` carries no `requestId`, so a client
+has nothing to correlate it with; a refused send that came back that way left the sender's bubble
+pending forever. `error` remains the answer for frames with no reply of their own — auth failure,
+an unparseable frame, a typing indicator that was rate-limited.
+
 ---
 
 ## Error Code Registry
@@ -681,6 +700,7 @@ All frames are JSON with a `type` discriminator:
 | `MSG_CONTENT_TOO_LONG` | Message exceeds 10,000 characters |
 | `MSG_EMPTY_CONTENT` | Message content is empty |
 | `MSG_DUPLICATE` | Message with this ID already processed (idempotency) |
+| `MSG_MEDIA_NOT_ACCESSIBLE` | `mediaUrl`/`thumbnailUrl` names an origin this server does not publish media from. A message's media address is what every recipient's device is made to fetch, so it may not be a host the sender chose (#679). Send a `mediaId` from `POST /media/upload` and the server resolves the address itself. |
 
 ### Conversation
 | Code | Description |

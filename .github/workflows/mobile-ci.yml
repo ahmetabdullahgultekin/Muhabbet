@@ -195,20 +195,90 @@ jobs:
         if: steps.changes.outputs.mobile == 'true'
         run: ./gradlew :mobile:designsystem:testDebugUnitTest :mobile:composeApp:testDebugUnitTest
 
+      # The commonTest suite is SHARED code, but until #729 it only ever compiled for one platform.
+      # Three backticked test names contained a comma — legal on the JVM/Android backend, rejected
+      # by Kotlin/Native as an identifier — so `compileTestKotlinIosSimulatorArm64` had NEVER
+      # succeeded in `shared` or in `composeApp`, while `testDebugUnitTest` was green and looked like
+      # coverage. Same shape as the detekt breakage in #279: a target that cannot compile and a
+      # target that passes are indistinguishable from outside unless something runs the failing task.
+      #
+      # Only the comma is rejected. Hyphens in a backticked name are fine and several tests use them,
+      # so this is not a "no punctuation in test names" convention — it is one specific character.
+      #
+      # This is a COMPILE, not a run. Kotlin/Native cross-compiles to the iOS target from Linux
+      # perfectly well, so this needs no macOS runner and no GitHub-hosted minutes — which matters,
+      # because every GitHub-hosted job on this account is currently refused before it starts
+      # (billing), and that is exactly why the `ios-framework` job below is gated off.
+      #
+      # Do NOT "upgrade" this to `iosSimulatorArm64Test` or `linkDebugTestIosSimulatorArm64` hoping
+      # to actually run the tests. On a non-Mac host the Kotlin Gradle plugin marks both SKIPPED and
+      # the build still reports SUCCESS — verified on Linux. That would be a step that can
+      # never fail: strictly worse than no check, and the precise trap this issue is about. Running
+      # these tests needs a macOS host; compiling them does not, and the compile is what catches the
+      # regression class that has actually bitten us.
+      #
+      # All three modules are listed explicitly. composeApp depends on the other two, but a
+      # dependency contributes only its MAIN klib — its commonTest source set is never compiled as a
+      # side effect, and `shared` carried a third comma of its own that this would otherwise miss.
+      - name: Compile iOS test targets (Kotlin/Native, no macOS needed)
+        if: steps.changes.outputs.mobile == 'true'
+        run: |
+          set -euo pipefail
+          log="${RUNNER_TEMP:-/tmp}/ios-test-compile.log"
+          ./gradlew --console=plain \
+            :shared:compileTestKotlinIosSimulatorArm64 \
+            :mobile:designsystem:compileTestKotlinIosSimulatorArm64 \
+            :mobile:composeApp:compileTestKotlinIosSimulatorArm64 2>&1 | tee "$log"
+
+          # A green exit code is not sufficient evidence here. Gradle reports BUILD SUCCESSFUL for a
+          # task it decided to SKIP, and a task silently skipped is how this defect survived in the
+          # first place. Assert each task actually produced a real outcome.
+          status=0
+          for task in \
+            ':shared:compileTestKotlinIosSimulatorArm64' \
+            ':mobile:designsystem:compileTestKotlinIosSimulatorArm64' \
+            ':mobile:composeApp:compileTestKotlinIosSimulatorArm64'; do
+            line=$(grep -F "> Task $task" "$log" | tail -1 || true)
+            case "$line" in
+              '')                       echo "ERROR: $task never ran." >&2; status=1 ;;
+              *SKIPPED*|*'NO-SOURCE'*)  echo "ERROR: $task was skipped ($line) — this check proves nothing." >&2; status=1 ;;
+              *)                        echo "OK: $task -> ${line#*Task }" ;;
+            esac
+          done
+          exit $status
+
       # Uploading a report is a convenience, not a gate. It has failed the whole Android job on
       # "Artifact storage quota has been hit" — an account-level condition with nothing to do with
       # the code — and because the job stopped there, the APK build never ran and the run read as a
       # build failure. The tests themselves are the gate and fail the job at their own step.
+      #
+      # Uploads the XML rather than `reports/tests/`, which is a generated website of hundreds of
+      # small files (#599). The XML is what any tool parses and is a fraction of the size, and it
+      # is what `junit-summary.sh` renders straight into the step summary below — where it is
+      # readable even on a day the artifact quota is full and this step uploads nothing.
       - name: Upload test results
         if: always() && steps.changes.outputs.mobile == 'true'
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: mobile-test-results
+          # *.xml only: `test-results/` also holds Gradle's `binary/` event stream, which is the
+          # bulk of the bytes and which nothing reads.
           path: |
-            mobile/composeApp/build/reports/tests/
-            mobile/designsystem/build/reports/tests/
-          retention-days: 7
+            mobile/composeApp/build/test-results/*/*.xml
+            mobile/designsystem/build/test-results/*/*.xml
+          retention-days: 3
+
+      # Same reasoning as Backend CI: the run page should say which tests failed without anyone
+      # having to download an artifact, and the summary is not subject to the storage quota.
+      - name: Summarise test results
+        if: always() && steps.changes.outputs.mobile == 'true'
+        run: |
+          for d in mobile/composeApp/build/test-results/testDebugUnitTest \
+                   mobile/designsystem/build/test-results/testDebugUnitTest; do
+            echo "#### \`$d\`"
+            bash .github/scripts/junit-summary.sh "$d"
+          done >> "$GITHUB_STEP_SUMMARY"
 
       # Skipped on a pull request into `dev`. There is ONE self-hosted runner and it is the
       # production host, so a full APK assembly plus lint on every dev PR would queue behind
@@ -254,12 +324,19 @@ jobs:
         with:
           name: android-lint-results
           path: mobile/composeApp/build/reports/lint-results-*.html
-          retention-days: 14
+          retention-days: 3
 
       # ~128 MB a run. Twenty-six of these from February and March were still stored in August and
       # accounted for 3.10 GB of a 3.13 GB account total, which is what exhausted the artifact quota
       # and started failing this job. Retention is what keeps that from recurring; continue-on-error
       # is what keeps it from failing the build if it does.
+      #
+      # Cut from 7 days to 3 for #599. This artifact is, by the account's own numbers above, the
+      # single largest consumer of the quota — everything else in this repository uploads reports
+      # measured in kilobytes. A debug APK is reproducible from the commit in a few minutes, and
+      # the release verification that actually matters installs the RELEASE APK from the GitHub
+      # release on emulator-5554, never this one. Three days still covers "someone wants to try
+      # the build from that PR" over a weekend.
       - name: Upload debug APK
         if: success() && github.base_ref != 'dev' && steps.changes.outputs.mobile == 'true'
         continue-on-error: true
@@ -267,7 +344,7 @@ jobs:
         with:
           name: debug-apk
           path: mobile/composeApp/build/outputs/apk/debug/*.apk
-          retention-days: 7
+          retention-days: 3
 
   # --- iOS Framework Build ---
   #

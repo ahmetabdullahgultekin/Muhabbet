@@ -43,12 +43,14 @@ import com.muhabbet.app.ui.settings.AboutScreen
 import com.muhabbet.app.ui.whatsnew.ReleaseNotesScreen
 import com.muhabbet.app.ui.settings.AppLockScreen
 import com.muhabbet.app.ui.settings.TwoStepSetupScreen
+import com.muhabbet.app.ui.settings.StorageUsageScreen
 import com.muhabbet.app.ui.settings.WallpaperPickerScreen
 import com.muhabbet.app.ui.status.StatusViewerScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 import com.muhabbet.app.ui.conversations.ChatTarget
+import com.muhabbet.app.ui.contacts.rememberContactNames
 import com.muhabbet.app.ui.conversations.toChatTarget
 import com.muhabbet.app.data.local.TokenStorage
 import com.muhabbet.app.data.repository.ConversationDirectory
@@ -253,6 +255,11 @@ class MainComponent(
     }
 
     @OptIn(DelicateDecomposeApi::class)
+    fun openStorage() {
+        navigation.push(Config.Storage)
+    }
+
+    @OptIn(DelicateDecomposeApi::class)
     fun openAbout() {
         navigation.push(Config.About)
     }
@@ -397,6 +404,7 @@ class MainComponent(
         @Serializable data object TwoStepVerification : Config
         @Serializable data object AppLock : Config
         @Serializable data object Wallpaper : Config
+        @Serializable data object Storage : Config
         @Serializable data object About : Config
         @Serializable data object ReleaseNotes : Config
         @Serializable data class CommunityDetail(val communityId: String) : Config
@@ -459,6 +467,11 @@ private fun OpenChatFromOutside(component: MainComponent) {
     val conversationDirectory: ConversationDirectory = koinInject()
     val tokenStorage: TokenStorage = koinInject()
     val defaultChatName = stringResource(Res.string.chat_default_name)
+    // The chat a notification opens is named by the same rule as the one opened from the list —
+    // address book first (#549). Read here because it is a composable read and the effect below is
+    // not; the effect stays keyed on `pending` alone, since a notification arriving is the only
+    // thing that should make it navigate.
+    val contactNames = rememberContactNames()
 
     val pending by pendingChatOpen.pending.collectAsState()
 
@@ -482,7 +495,8 @@ private fun OpenChatFromOutside(component: MainComponent) {
 
         val target = conversation?.toChatTarget(
             currentUserId = runCatching { tokenStorage.getUserId() }.getOrNull(),
-            fallbackName = request.displayName ?: defaultChatName
+            fallbackName = request.displayName ?: defaultChatName,
+            contactNames = contactNames
         ) ?: ChatTarget(
             conversationId = request.conversationId,
             name = request.displayName ?: defaultChatName,
@@ -608,6 +622,7 @@ private fun MainStack(component: MainComponent) {
                 onTwoStepVerification = component::openTwoStepVerification,
                 onAppLock = component::openAppLock,
                 onWallpaper = component::openWallpaper,
+                onStorage = component::openStorage,
                 onAbout = component::openAbout
             )
             is MainComponent.Config.StarredMessages -> StarredMessagesScreen(
@@ -672,6 +687,9 @@ private fun MainStack(component: MainComponent) {
                 onBack = component::goBack
             )
             is MainComponent.Config.Wallpaper -> WallpaperPickerScreen(
+                onBack = component::goBack
+            )
+            is MainComponent.Config.Storage -> StorageUsageScreen(
                 onBack = component::goBack
             )
             is MainComponent.Config.About -> AboutScreen(

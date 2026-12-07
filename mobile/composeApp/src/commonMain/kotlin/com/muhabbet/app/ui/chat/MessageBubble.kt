@@ -2,7 +2,6 @@ package com.muhabbet.app.ui.chat
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,7 @@ import com.muhabbet.shared.model.Message
 import com.muhabbet.shared.model.MessageStatus
 import com.muhabbet.designsystem.components.MuhabbetMenu
 import com.muhabbet.designsystem.components.MuhabbetMenuItem
+import com.muhabbet.designsystem.modifier.longPressable
 import com.muhabbet.designsystem.theme.LocalSemanticColors
 import com.muhabbet.designsystem.theme.MuhabbetCorners
 import com.muhabbet.designsystem.theme.MuhabbetElevation
@@ -67,6 +67,14 @@ import com.muhabbet.shared.validation.ValidationRules
 /** Opacity of the disc the play glyph sits on, so it stays legible over any thumbnail. */
 private const val PlayOverlayAlpha = 0.7f
 
+/**
+ * How far a bubble's timestamp falls back from its body text.
+ *
+ * Safe only because it is drawn on an **opaque** bubble: the composite is the bubble's own two
+ * colours and nothing else can reach it. The same 0.6 over a translucent ground is what #678 was.
+ */
+private const val MetaTextAlpha = 0.6f
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MessageBubble(
@@ -85,6 +93,7 @@ fun MessageBubble(
     onStar: () -> Unit = {},
     onEdit: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onRetry: () -> Unit = {},
     onImageClick: (String) -> Unit = {},
     onReactionToggle: (String) -> Unit = {},
     onInfo: () -> Unit = {},
@@ -113,23 +122,40 @@ fun MessageBubble(
 
     val clipboardManager = LocalClipboardManager.current
     val semanticColors = LocalSemanticColors.current
-    val bubble = if (isOwn) semanticColors.bubbleOwn else semanticColors.bubbleOther
-    val bubbleColor = if (message.isDeleted) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        else bubble.container
+    // A deleted message is a tombstone rather than a message, so it takes its own ground — and it
+    // takes the foreground that ground ships with. Both halves opaque: the previous treatment drew
+    // a 50%-alpha bubble and kept the OPAQUE bubble's text colour on it, so the chat wallpaper bled
+    // through into the ground its own label was read against (#678).
+    val bubble = when {
+        message.isDeleted -> semanticColors.bubbleDeleted
+        isOwn -> semanticColors.bubbleOwn
+        else -> semanticColors.bubbleOther
+    }
+    val bubbleColor = bubble.container
     val onBubbleColor = bubble.content
+    // The tombstone's content colour is already the quiet one, chosen and measured as such. Taking
+    // another 40% off it for the timestamp would put it back under the floor the rest of this change
+    // exists to clear, so a deleted bubble carries no alpha anywhere.
+    val metaColor = if (message.isDeleted) onBubbleColor else onBubbleColor.copy(alpha = MetaTextAlpha)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isOwn) Arrangement.End else Arrangement.Start
     ) {
         Box {
+            val bubbleShape = RoundedCornerShape(MuhabbetCorners.Bubble)
             Surface(
-                shape = RoundedCornerShape(MuhabbetCorners.Bubble),
+                shape = bubbleShape,
                 color = bubbleColor,
                 tonalElevation = MuhabbetElevation.None,
-                shadowElevation = MuhabbetElevation.Level1,
+                // The shadow moves onto `longPressable` rather than staying a Surface argument
+                // (#703): the clip that keeps the long-press ripple inside the bubble's 18dp
+                // corners would otherwise sit above the Surface's shadow layer and clip the shadow
+                // away entirely. Same shadow, drawn one node higher.
                 modifier = Modifier
                     .widthIn(min = MuhabbetSizes.BubbleMinWidth, max = MuhabbetSizes.BubbleMaxWidth)
-                    .combinedClickable(
+                    .longPressable(
+                        shape = bubbleShape,
+                        shadowElevation = MuhabbetElevation.Level1,
                         onClick = {},
                         onLongClick = onLongPress,
                         onDoubleClick = onDoubleTap
@@ -148,8 +174,10 @@ fun MessageBubble(
                             modifier = Modifier.padding(horizontal = MuhabbetSpacing.Small, vertical = MuhabbetSizes.GapHairline)
                         )
                     }
-                    // Quoted reply
-                    if (repliedMessage != null) {
+                    // Quoted reply. Not on a deleted message: the tombstone is one line, and the
+                    // quote panel is the last translucent chrome that would otherwise be drawn on
+                    // it — a ground inside a ground, each at its own alpha, measurable by nobody.
+                    if (repliedMessage != null && !message.isDeleted) {
                         Surface(
                             shape = MaterialTheme.shapes.small,
                             color = onBubbleColor.copy(alpha = 0.1f),
@@ -172,8 +200,9 @@ fun MessageBubble(
                         }
                     }
 
-                    // Forwarded label
-                    if (message.forwardedFrom != null) {
+                    // Forwarded label. Same reason as the quote above, plus: a deleted message has
+                    // no content left to have been forwarded, so the caption describes nothing.
+                    if (message.forwardedFrom != null && !message.isDeleted) {
                         Row(
                             modifier = Modifier.padding(horizontal = MuhabbetSpacing.Small, vertical = MuhabbetSizes.GapHairline),
                             verticalAlignment = Alignment.CenterVertically,
@@ -194,12 +223,28 @@ fun MessageBubble(
                     }
 
                     if (message.isDeleted) {
-                        Text(
-                            text = stringResource(Res.string.chat_message_deleted),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.padding(horizontal = MuhabbetSpacing.Small, vertical = MuhabbetSpacing.XSmall)
-                        )
+                        // Three channels say "deleted", none of them opacity: the bubble's own
+                        // muted ground, an italic label, and the circle-slash. The glyph carries no
+                        // contentDescription because the sentence beside it says the same thing —
+                        // a screen reader announcing "blocked, this message was deleted" is worse
+                        // than one announcing the sentence alone.
+                        Row(
+                            modifier = Modifier.padding(horizontal = MuhabbetSpacing.Small, vertical = MuhabbetSpacing.XSmall),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MuhabbetSpacing.XSmall)
+                        ) {
+                            Icon(
+                                Muhabbet.icons.MessageDeleted,
+                                contentDescription = null,
+                                modifier = Modifier.size(MuhabbetSizes.IconSmall),
+                                tint = onBubbleColor
+                            )
+                            Text(
+                                text = stringResource(Res.string.chat_message_deleted),
+                                style = Muhabbet.text.ChatDeletedLabel,
+                                color = onBubbleColor
+                            )
+                        }
                     } else {
                         // Voice
                         if (message.contentType == ContentType.VOICE && message.mediaUrl != null) {
@@ -317,8 +362,15 @@ fun MessageBubble(
                             Spacer(Modifier.height(MuhabbetSpacing.XSmall))
                         }
                         // Text
+                        // "Is there a caption", not "is this string the current locale's word for
+                        // photo" (#534). The old test compared the stored body against a live
+                        // `stringResource`, so it only ever recognised a label written by a device
+                        // in the *reader's* language — a photo sent from the other language failed
+                        // the comparison and had "Photo" drawn as a caption under it. Senders no
+                        // longer put a label in the body at all, and V24 cleared the ones already
+                        // stored, so a non-blank body now means somebody actually wrote something.
                         if (message.contentType == ContentType.TEXT ||
-                            (message.contentType == ContentType.IMAGE && message.content != stringResource(Res.string.chat_photo) && message.content.isNotBlank())
+                            (message.contentType == ContentType.IMAGE && message.content.isNotBlank())
                         ) {
                             Text(
                                 text = linkifiedContent(message.content, semanticColors.linkColor, onOpenUrl),
@@ -353,7 +405,7 @@ fun MessageBubble(
                         Text(
                             text = formatMessageTime(timestamp),
                             style = Muhabbet.text.ChatMeta,
-                            color = onBubbleColor.copy(alpha = 0.6f)
+                            color = metaColor
                         )
                         if (isOwn && !message.isDeleted) {
                             val (icon, tint) = when (message.status) {
@@ -361,12 +413,17 @@ fun MessageBubble(
                                 MessageStatus.SENT -> Muhabbet.icons.Sent to onBubbleColor.copy(alpha = 0.7f)
                                 MessageStatus.DELIVERED -> Muhabbet.icons.Delivered to onBubbleColor.copy(alpha = 0.7f)
                                 MessageStatus.READ -> Muhabbet.icons.Delivered to semanticColors.statusRead
+                                // Not dimmed like the marks above it. Those recede on purpose —
+                                // they are bookkeeping nobody needs to act on. This one is the only
+                                // thing telling the sender their message did not go (#725).
+                                MessageStatus.FAILED -> Muhabbet.icons.SendFailed to semanticColors.statusFailed
                             }
                             val statusDesc = when (message.status) {
                                 MessageStatus.SENDING -> stringResource(Res.string.status_sending)
                                 MessageStatus.SENT -> stringResource(Res.string.status_sent)
                                 MessageStatus.DELIVERED -> stringResource(Res.string.status_delivered)
                                 MessageStatus.READ -> stringResource(Res.string.status_read)
+                                MessageStatus.FAILED -> stringResource(Res.string.status_failed)
                             }
                             // The tick changes because the other device answered, so it is worth
                             // showing rather than swapping. Effects spring, not spatial: this is a
@@ -439,6 +496,19 @@ fun MessageBubble(
                     onClick = onInfo
                 )
                 if (isOwn) {
+                    // First, and only on a message the server actually refused (#725). A failed
+                    // bubble needs somewhere to go: the mark says the message did not send, and
+                    // without this the only way to act on it is to type it again from scratch.
+                    // Offering it on a message that is merely still in flight would invite a
+                    // duplicate, which is why it is gated on the terminal state rather than on
+                    // "not yet SENT".
+                    if (message.status == MessageStatus.FAILED) {
+                        MuhabbetMenuItem(
+                            text = stringResource(Res.string.chat_context_retry),
+                            icon = Muhabbet.icons.Refresh,
+                            onClick = onRetry
+                        )
+                    }
                     if (message.contentType == ContentType.TEXT) {
                         // The server has always refused an edit after fifteen minutes; the app used
                         // to offer it anyway, let the user retype the message, and only then fail

@@ -11,6 +11,12 @@
     <string name="error_load_conversations">Failed to load conversations</string>
     <string name="error_load_messages">Failed to load messages</string>
     <string name="error_send_failed">Failed to send message</string>
+    <!-- Why a message the server refused did not go out (#572). One sentence per cause the sender
+         can actually do something about; anything else keeps error_send_failed above. -->
+    <string name="error_send_too_long">Message is too long. Shorten it and try again.</string>
+    <string name="error_send_not_member">You are no longer a member of this conversation</string>
+    <string name="error_send_announcement_only">Only admins can post in this group</string>
+    <string name="error_send_rate_limited">You are sending messages too quickly. Wait a moment and try again.</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
     <string name="delete">Delete</string>
@@ -111,7 +117,6 @@
     <string name="start_by_number_searching">Searching…</string>
     <string name="start_by_number_not_registered">This number is not on Muhabbet.</string>
     <string name="start_by_number_invite">Invite to Muhabbet</string>
-    <string name="start_by_number_invite_text">You can reach me on Muhabbet, a KVKK-compliant Turkish messaging app.</string>
     <string name="start_by_number_own_number">That is your own number.</string>
 
     <!-- Choosing people without handing over the address book (#520) -->
@@ -255,6 +260,10 @@
     <string name="status_post">Share</string>
     <string name="status_no_statuses">No statuses found</string>
     <string name="status_load_failed">Failed to load statuses</string>
+    <string name="status_delete">Delete status</string>
+    <string name="status_delete_confirm">Remove this status? This cannot be undone.</string>
+    <string name="status_delete_failed">Failed to delete status</string>
+    <string name="status_image_description">Status photo</string>
     <string name="updates_title">Updates</string>
     <string name="updates_recent">Recent updates</string>
     <plurals name="updates_status_meta">
@@ -372,6 +381,21 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
+
+    <!-- Storage detail screen (#546) -->
+    <string name="storage_open_detail">Manage storage</string>
+    <string name="storage_device_section">On this device</string>
+    <string name="storage_device_cache">Cache</string>
+    <string name="storage_device_cache_subtitle">Downloaded copies of photos, thumbnails and audio, plus temporary files waiting to be sent. Clearing it removes no messages; anything needed is downloaded again.</string>
+    <string name="storage_device_measuring">Calculating…</string>
+    <string name="storage_free_up">Free up space</string>
+    <string name="storage_free_up_confirm_title">Clear the cache?</string>
+    <string name="storage_free_up_confirm_body">Downloaded copies are deleted. Your messages, media and settings stay on the device.</string>
+    <string name="storage_freed">Freed %1$s</string>
+    <string name="storage_server_section">On the server</string>
+    <string name="storage_server_explanation">How much room the media you have sent takes up on the server. These files are not on your phone, so deleting them would not free space here.</string>
+    <string name="storage_server_not_deletable">These cannot be deleted from here: the same files appear in the chats of everyone who received them, and there is no server-side deletion yet.</string>
+    <string name="storage_no_per_chat">No per-chat breakdown yet: the server stores uploaded media without recording which chat it belongs to.</string>
 
     <!-- Calls -->
     <string name="calls_title">Calls</string>
@@ -499,6 +523,9 @@
     <string name="status_sent">Sent</string>
     <string name="status_delivered">Delivered</string>
     <string name="status_read">Read</string>
+    <string name="status_failed">Not sent</string>
+
+    <string name="chat_context_retry">Send again</string>
 
     <!-- Call screen -->
     <string name="call_switch_camera">Switch Camera</string>
@@ -545,7 +572,6 @@
     <string name="two_step_description">Create a 6-digit PIN to protect your account</string>
     <string name="two_step_pin_hint">6-digit PIN</string>
     <string name="two_step_confirm_pin">Confirm PIN</string>
-    <string name="two_step_email_hint">Recovery email (optional)</string>
     <string name="two_step_enable">Enable</string>
     <string name="two_step_disable">Disable</string>
     <string name="two_step_enabled">Two-step verification is enabled</string>
@@ -554,10 +580,11 @@
     <string name="two_step_disabled">Two-step verification turned off</string>
     <string name="two_step_current_pin">Current PIN</string>
     <string name="two_step_status_unavailable">Could not find out whether two-step verification is on</string>
-    <string name="two_step_not_enforced_note">Note: for now the PIN is only saved, it is not asked for at sign-in yet.</string>
+    <string name="two_step_no_recovery_warning">If you forget this PIN you will not be able to sign in on a new device. There is no reset yet.</string>
     <string name="two_step_error_already_enabled">Two-step verification is already on</string>
     <string name="two_step_error_pin_invalid">That PIN is not correct</string>
     <string name="two_step_error_not_enabled">Two-step verification is not on</string>
+    <string name="two_step_error_locked">Too many incorrect PIN attempts. Try again later.</string>
     <string name="two_step_error_session_expired">Your session has expired. Sign out and back in.</string>
 
     <!-- Mute Duration -->
@@ -629,6 +656,7 @@
     <string name="communities_title">Communities</string>
     <string name="community_create">Create Community</string>
     <string name="community_name_hint">Community name</string>
+    <string name="community_name_taken">You already have a community with this name</string>
     <string name="community_description_hint">Description (optional)</string>
     <string name="community_announcements">Announcements</string>
     <string name="community_groups">Groups</string>
@@ -850,10 +878,15 @@
     <string name="communities_empty">No communities yet</string>
     <string name="settings_haptics">Haptic feedback</string>
     <string name="settings_haptics_subtitle">Vibrate on taps and swipes</string>
+    <string name="settings_enter_to_send">Enter key sends</string>
+    <string name="settings_enter_to_send_subtitle">When off, Enter starts a new line. When on, Shift+Enter starts a new line.</string>
     <string name="otp_error_invalid">That verification code is not correct</string>
     <string name="otp_error_expired">That verification code has expired. Request a new one.</string>
     <string name="otp_error_max_attempts">Too many incorrect attempts. Request a new code.</string>
     <string name="otp_error_cooldown">Wait a moment before requesting a new code</string>
+    <string name="otp_two_step_prompt">This account has two-step verification on. Enter your 6-digit PIN.</string>
+    <string name="otp_error_two_step_invalid">That PIN is not correct</string>
+    <string name="otp_error_two_step_locked">Too many incorrect PIN attempts. Try again later.</string>
     <string name="search_failed">Search failed</string>
     <string name="status_post_failed">Could not post your status</string>
     <!-- Contact-sync consent (KVKK explicit consent, #425) -->
@@ -918,11 +951,11 @@
     <string name="release_notes_version">Version %1$s</string>
     <string name="release_notes_current">The version you are on</string>
 
-    <string name="whatsnew_0_3_11_line_1">Archived chats now sit in a single row at the top of the list and open in a screen of their own. You no longer have to go looking for a chat you archived.</string>
-    <string name="whatsnew_0_3_11_line_2">One scheduled message that could not be sent used to hold up all the others behind it. Each message now goes out on its own.</string>
+    <string name="whatsnew_0_3_11_line_1">The first time you open the app it now tells you what to do. You read why we ask for contacts access — the numbers never leave your phone, only irreversible hashes of them are sent — and decide for yourself, and you can skip it.</string>
+    <string name="whatsnew_0_3_11_line_2">Archived chats now sit in a single row at the top of the list and open in a screen of their own. You no longer have to go looking for a chat you archived.</string>
     <string name="whatsnew_0_3_11_line_3">When a message cannot be sent, the app says why: it is too long, you cannot post in that group, or the connection dropped.</string>
-    <string name="whatsnew_0_3_11_line_4">Fixed a problem where a typing indicator could silently drop your connection, leaving the chat quietly not working.</string>
-    <string name="whatsnew_0_3_11_line_5">Removed a server bottleneck that showed up when many people were sending at once. Messages in busy groups arrive noticeably faster.</string>
+    <string name="whatsnew_0_3_11_line_4">One scheduled message that could not be sent used to hold up all the others behind it. Each message now goes out on its own.</string>
+    <string name="whatsnew_0_3_11_line_5">Readability fixes: deleted messages stay legible over any wallpaper, no colour in the wallpaper picker disappears into the page behind it, and the press effect now follows the real shape of what you touched.</string>
     <string name="whatsnew_0_3_11_line_6">After an update you now see what changed on this screen. Notes for earlier versions are always there under Settings → About → Release notes.</string>
 
     <string name="whatsnew_0_3_10_line_1">Blocking and reporting actually work now. You can see everyone you have blocked in a list in Settings, and undo it whenever you like.</string>
@@ -940,4 +973,15 @@
     <string name="whatsnew_0_3_8_line_1">Version 0.3.7 crashed on launch and would not start for anyone. This release undoes that.</string>
     <string name="whatsnew_0_3_8_line_2">The menu now tells you that you have 15 minutes to edit a message. Past that window the option is greyed out and says why.</string>
     <string name="whatsnew_0_3_8_line_3">The read receipts setting described itself wrongly. Turning it off does not stop you seeing other people's receipts; it only stops you sharing yours.</string>
+
+    <!-- Share Muhabbet (#591) -->
+    <string name="share_app_title">Share Muhabbet</string>
+    <string name="share_app_subtitle">Invite your friends</string>
+    <string name="share_app_text">I am using Muhabbet — a privacy-first messenger built in Turkey. Come and join me: %1$s</string>
+    <string name="contacts_none_found_invite_hint">Nobody in your contacts is on Muhabbet yet. Be the one who invites them.</string>
+
+    <!-- Media visibility (#593) -->
+    <string name="settings_media_visibility">Media visibility</string>
+    <string name="settings_media_visibility_subtitle">When on, photos and videos you receive from now on are saved to your phone's gallery. View-once and disappearing media are never saved.</string>
+
 </resources>

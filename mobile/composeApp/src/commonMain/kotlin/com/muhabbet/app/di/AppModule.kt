@@ -21,6 +21,7 @@ import com.muhabbet.app.data.repository.ModerationRepository
 import com.muhabbet.app.data.repository.KnownPeopleSource
 import com.muhabbet.app.data.repository.PhoneNumberLookup
 import com.muhabbet.app.data.repository.PushTokenRegistrar
+import com.muhabbet.app.data.repository.ReceivedMediaAutoSaver
 import com.muhabbet.app.data.repository.StatusRepository
 import com.muhabbet.app.data.repository.TwoStepRepository
 import com.muhabbet.app.data.repository.WallpaperRepository
@@ -139,9 +140,21 @@ fun appModule(): Module = module {
     single { com.muhabbet.app.data.local.ThemeController(tokenStorage = get()) }
     // Singleton on purpose: read receipts appear on two screens and must not disagree.
     single { com.muhabbet.app.data.local.PrivacySettingsController(authRepository = get()) }
+    // Composer preferences (#516) — singleton for the same reason again: the Enter-to-send switch
+    // is in Settings and the behaviour it controls is in the chat composer.
+    single { com.muhabbet.app.data.local.ComposerSettingsController(tokenStorage = get()) }
     // App Lock (#378) — singleton for the same reason: AppLockScreen writes it, AppLockGate
     // (mounted once, above the whole authenticated app) reads it, and a second copy could disagree.
     single { com.muhabbet.app.data.local.AppLockController(tokenStorage = get()) }
+    // Media visibility (#593) — singleton for the same reason yet again: the switch is in Settings
+    // and the reader is the app-wide auto-saver below, composed once at the root.
+    single { com.muhabbet.app.data.local.MediaVisibilityController(tokenStorage = get()) }
+    single {
+        ReceivedMediaAutoSaver(
+            mediaRepository = get(),
+            mediaVisibility = get()
+        )
+    }
     // Foreground/background state. Written in exactly one place (App.kt, from the lifecycle
     // RootComponent already carries) and read by any screen that must act when the user comes back
     // — an open chat re-asserting its read receipt, today. A singleton because a second copy could
@@ -156,6 +169,16 @@ fun appModule(): Module = module {
         com.muhabbet.app.data.local.ContactsAccessController(
             contactsProvider = get(),
             tokenStorage = get()
+        )
+    }
+    // Address-book names (#549) — singleton for the fourth time and the same reason. This map used
+    // to be a `remember { mutableStateMapOf() }` inside ConversationListScreen, so the first rung of
+    // the name resolution existed on exactly one screen and every other surface showed a bare phone
+    // number. One read, one flow, read by all of them. Nothing here persists or uploads a name.
+    single {
+        com.muhabbet.app.data.local.ContactNameDirectory(
+            contactsProvider = get(),
+            contactsAccess = get()
         )
     }
     // What a session switches on when it starts and — the half that had no call sites anywhere —

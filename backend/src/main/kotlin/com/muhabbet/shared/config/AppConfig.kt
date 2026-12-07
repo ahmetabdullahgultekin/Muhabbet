@@ -3,7 +3,9 @@ package com.muhabbet.shared.config
 import com.muhabbet.auth.domain.port.out.DeviceLinkSessionRepository
 import com.muhabbet.auth.domain.port.out.DeviceRepository
 import com.muhabbet.auth.domain.port.out.LoginApprovalRepository
+import com.muhabbet.auth.domain.port.out.FirebaseTokenVerifier
 import com.muhabbet.auth.domain.port.out.OtpQuotaPort
+import com.muhabbet.auth.domain.port.out.TwoStepAttemptRepository
 import com.muhabbet.auth.domain.port.out.OtpRepository
 import com.muhabbet.auth.domain.port.out.OtpSender
 import com.muhabbet.auth.domain.port.out.OtpVerifier
@@ -14,12 +16,14 @@ import com.muhabbet.auth.domain.port.out.UserRepository
 import com.muhabbet.auth.domain.service.AuthService
 import com.muhabbet.auth.domain.service.ContactSyncService
 import com.muhabbet.auth.domain.service.DeviceLinkingService
+import com.muhabbet.auth.domain.service.LastSeenService
 import com.muhabbet.auth.domain.service.LoginApprovalService
 import com.muhabbet.auth.domain.service.TwoStepVerificationService
 import com.muhabbet.auth.domain.service.UserDataService
 import com.muhabbet.media.domain.port.out.MediaFileRepository
 import com.muhabbet.media.domain.port.out.MediaStoragePort
 import com.muhabbet.media.domain.port.out.ThumbnailPort
+import com.muhabbet.media.domain.service.MediaObjectService
 import com.muhabbet.media.domain.service.MediaService
 import com.muhabbet.messaging.domain.port.out.BroadcastListRepository
 import com.muhabbet.messaging.domain.port.out.CallHistoryRepository
@@ -32,6 +36,7 @@ import com.muhabbet.messaging.domain.port.out.EncryptionKeyRepository
 import com.muhabbet.messaging.domain.port.out.GroupEventRepository
 import com.muhabbet.messaging.domain.port.out.GroupInviteLinkRepository
 import com.muhabbet.messaging.domain.port.out.GroupJoinRequestRepository
+import com.muhabbet.messaging.domain.port.out.MediaObjectPort
 import com.muhabbet.messaging.domain.port.out.MessageBroadcaster
 import com.muhabbet.messaging.domain.port.out.MessageRepository
 import com.muhabbet.messaging.domain.port.out.PinnedMessageRepository
@@ -40,10 +45,12 @@ import com.muhabbet.messaging.domain.port.out.ReactionRepository
 import com.muhabbet.messaging.domain.port.out.StatusRepository
 import com.muhabbet.messaging.domain.port.out.NotificationTextPort
 import com.muhabbet.messaging.domain.port.out.BlockPolicyPort
+import com.muhabbet.messaging.domain.port.out.MediaAttachmentPolicyPort
 import com.muhabbet.messaging.domain.port.out.ReadReceiptPolicyPort
 import com.muhabbet.messaging.domain.port.out.TransactionRunner
 import com.muhabbet.messaging.domain.port.out.UserDirectoryPort
 import com.muhabbet.messaging.domain.service.PushNotificationComposer
+import com.muhabbet.messaging.domain.service.ViewOnceService
 import com.muhabbet.messaging.domain.service.BroadcastListService
 import com.muhabbet.messaging.domain.service.CallHistoryService
 import com.muhabbet.messaging.domain.service.ChatFolderService
@@ -81,7 +88,8 @@ import org.springframework.security.crypto.password.PasswordEncoder
     SmsProperties::class,
     MediaProperties::class,
     MultiDeviceProperties::class,
-    InviteLinkProperties::class
+    InviteLinkProperties::class,
+    TwoStepProperties::class
 )
 class AppConfig {
 
@@ -101,7 +109,10 @@ class AppConfig {
         otpProperties: OtpProperties,
         jwtProperties: JwtProperties,
         otpVerifier: OtpVerifier?,
-        otpQuotaPort: OtpQuotaPort
+        otpQuotaPort: OtpQuotaPort,
+        firebaseTokenVerifier: FirebaseTokenVerifier,
+        twoStepAttemptRepository: TwoStepAttemptRepository,
+        twoStepProperties: TwoStepProperties
     ): AuthService = AuthService(
         userRepository = userRepository,
         otpRepository = otpRepository,
@@ -119,7 +130,23 @@ class AppConfig {
         refreshTokenExpirySeconds = jwtProperties.refreshTokenExpiry,
         mockEnabled = otpProperties.mockEnabled,
         testNumbers = otpProperties.testNumbers.toSet(),
-        otpQuotaPort = otpQuotaPort
+        otpQuotaPort = otpQuotaPort,
+        firebaseTokenVerifier = firebaseTokenVerifier,
+        twoStepAttemptRepository = twoStepAttemptRepository,
+        twoStepMaxAttempts = twoStepProperties.maxAttempts,
+        twoStepLockSeconds = twoStepProperties.lockSeconds
+    )
+
+    /**
+     * The transaction boundary for `last_seen_at` (#402). Declared as a bean like every other
+     * domain service so Spring proxies it — that proxy is the entire fix, because the WebSocket
+     * adapter that calls it has no transaction of its own and the write is a `@Modifying` query.
+     */
+    @Bean
+    fun lastSeenService(
+        userRepository: UserRepository
+    ): LastSeenService = LastSeenService(
+        userRepository = userRepository
     )
 
     @Bean
@@ -166,18 +193,34 @@ class AppConfig {
         conversationRepository: ConversationRepository,
         messageRepository: MessageRepository,
         messageBroadcaster: MessageBroadcaster,
-        userDirectory: UserDirectoryPort,
-        readReceiptPolicy: ReadReceiptPolicyPort,
-        blockPolicy: BlockPolicyPort,
+        ports: MessageServicePorts,
         transactions: TransactionRunner
     ): MessageService = MessageService(
         conversationRepository = conversationRepository,
         messageRepository = messageRepository,
         messageBroadcaster = messageBroadcaster,
-        userDirectory = userDirectory,
-        readReceiptPolicy = readReceiptPolicy,
-        blockPolicy = blockPolicy,
+        userDirectory = ports.userDirectory,
+        readReceiptPolicy = ports.readReceiptPolicy,
+        blockPolicy = ports.blockPolicy,
+        mediaAttachmentPolicy = ports.mediaAttachmentPolicy,
         transactions = transactions
+    )
+
+    /**
+     * Opening a view-once message, kept out of [messageService] (#541). It is the one message
+     * operation that reaches into object storage and the one that destroys something, and giving
+     * it its own service means the class that handles every text message sent does not carry a
+     * media dependency it never uses.
+     */
+    @Bean
+    fun viewOnceService(
+        messageRepository: MessageRepository,
+        conversationRepository: ConversationRepository,
+        mediaObjects: MediaObjectPort
+    ): ViewOnceService = ViewOnceService(
+        messageRepository = messageRepository,
+        conversationRepository = conversationRepository,
+        mediaObjects = mediaObjects
     )
 
     @Bean
@@ -194,12 +237,14 @@ class AppConfig {
         conversationRepository: ConversationRepository,
         userRepository: UserRepository,
         messageBroadcaster: MessageBroadcaster,
-        blockPolicy: BlockPolicyPort
+        blockPolicy: BlockPolicyPort,
+        transactions: TransactionRunner
     ): GroupService = GroupService(
         conversationRepository = conversationRepository,
         userRepository = userRepository,
         messageBroadcaster = messageBroadcaster,
-        blockPolicy = blockPolicy
+        blockPolicy = blockPolicy,
+        transactions = transactions
     )
 
     @Bean
@@ -216,17 +261,34 @@ class AppConfig {
         thumbnailHeight = mediaProperties.thumbnailHeight
     )
 
+    /**
+     * The destructive half of the media module, kept out of [mediaService] on purpose (#541) —
+     * a class that both accepts uploads and deletes them invites an edit that does the second
+     * while meaning the first, and `MediaService` already implements the three use cases it is
+     * allowed.
+     */
+    @Bean
+    fun mediaObjectService(
+        mediaFileRepository: MediaFileRepository,
+        mediaStoragePort: MediaStoragePort
+    ): MediaObjectService = MediaObjectService(
+        mediaFileRepository = mediaFileRepository,
+        mediaStoragePort = mediaStoragePort
+    )
+
     @Bean
     fun statusService(
         statusRepository: StatusRepository,
         conversationRepository: ConversationRepository,
         userDirectory: UserDirectoryPort,
-        blockPolicy: BlockPolicyPort
+        blockPolicy: BlockPolicyPort,
+        mediaAttachmentPolicy: MediaAttachmentPolicyPort
     ): StatusService = StatusService(
         statusRepository = statusRepository,
         conversationRepository = conversationRepository,
         userDirectory = userDirectory,
-        blockPolicy = blockPolicy
+        blockPolicy = blockPolicy,
+        mediaAttachmentPolicy = mediaAttachmentPolicy
     )
 
     @Bean
@@ -260,9 +322,15 @@ class AppConfig {
 
     @Bean
     fun disappearingMessageService(
-        conversationRepository: ConversationRepository
+        conversationRepository: ConversationRepository,
+        messageRepository: MessageRepository,
+        messageBroadcaster: MessageBroadcaster,
+        transactions: TransactionRunner
     ): DisappearingMessageService = DisappearingMessageService(
-        conversationRepository = conversationRepository
+        conversationRepository = conversationRepository,
+        messageRepository = messageRepository,
+        messageBroadcaster = messageBroadcaster,
+        transactions = transactions
     )
 
     @Bean
@@ -343,10 +411,15 @@ class AppConfig {
     @Bean
     fun twoStepVerificationService(
         userRepository: UserRepository,
-        passwordEncoder: PasswordEncoder
+        passwordEncoder: PasswordEncoder,
+        twoStepAttemptRepository: TwoStepAttemptRepository,
+        twoStepProperties: TwoStepProperties
     ): TwoStepVerificationService = TwoStepVerificationService(
         userRepository = userRepository,
-        passwordEncoder = passwordEncoder
+        passwordEncoder = passwordEncoder,
+        twoStepAttemptRepository = twoStepAttemptRepository,
+        maxAttempts = twoStepProperties.maxAttempts,
+        lockSeconds = twoStepProperties.lockSeconds
     )
 
     @Bean

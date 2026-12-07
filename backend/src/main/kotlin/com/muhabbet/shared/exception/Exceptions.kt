@@ -106,6 +106,15 @@ enum class ErrorCode(val httpStatus: HttpStatus, val defaultMessage: String) {
     AUTH_2FA_ALREADY_ENABLED(HttpStatus.CONFLICT, "İki adımlı doğrulama zaten etkin"),
     AUTH_2FA_NOT_ENABLED(HttpStatus.BAD_REQUEST, "İki adımlı doğrulama etkin değil"),
 
+    /**
+     * Too many wrong PINs; the second factor is locked for a while (#566).
+     *
+     * 429 rather than 401 so it cannot be mistaken for "that PIN is wrong" by anything counting
+     * failures — including the client, which must stop resending rather than let the user burn
+     * through the lock window one guess at a time.
+     */
+    AUTH_2FA_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "Çok fazla hatalı PIN denemesi, lütfen bekleyin"),
+
     // Invite Links
     INVITE_LINK_NOT_FOUND(HttpStatus.NOT_FOUND, "Davet bağlantısı bulunamadı"),
     INVITE_LINK_EXPIRED(HttpStatus.GONE, "Davet bağlantısının süresi dolmuş"),
@@ -141,6 +150,11 @@ enum class ErrorCode(val httpStatus: HttpStatus, val defaultMessage: String) {
         HttpStatus.BAD_REQUEST,
         "Davet bağlantısının son kullanma tarihi geçmişte olamaz"
     ),
+    // #446: names are unique per creator, not globally — two different people may both call a
+    // community "Aile". 409 rather than 400: the request is well-formed and would have been
+    // accepted a moment earlier, which is also what tells the client to offer a different name
+    // rather than to report that the field is malformed.
+    COMMUNITY_NAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "Bu isimde bir topluluğunuz zaten var"),
 
     // Leaving would strand the community with no member and no owner. #407 added a real delete
     // endpoint (owner only) as the honest way to remove one; leave still refuses for a sole member
@@ -157,6 +171,12 @@ enum class ErrorCode(val httpStatus: HttpStatus, val defaultMessage: String) {
     MSG_VIEW_ONCE_ALREADY_VIEWED(HttpStatus.CONFLICT, "Bu mesaj zaten görüntülendi"),
     MSG_PIN_LIMIT_REACHED(HttpStatus.CONFLICT, "Sabitlenmiş mesaj sınırına ulaşıldı"),
     MSG_ANNOUNCEMENT_ONLY(HttpStatus.FORBIDDEN, "Bu grupta sadece yöneticiler mesaj gönderebilir"),
+
+    // A message or status named a media address this server does not serve (#679). BAD_REQUEST, not
+    // FORBIDDEN: nothing about the sender's permissions is wrong, the attachment itself is not one
+    // this application can hand to a recipient's device. Deliberately not 401 — an ErrorCode mapped
+    // to 401 is replayed by the client's Ktor auth plugin and arrives twice (#400).
+    MSG_MEDIA_NOT_ACCESSIBLE(HttpStatus.BAD_REQUEST, "Medya adresi bu sunucuya ait değil"),
 
     // Broadcast Lists
     BROADCAST_LIST_NOT_FOUND(HttpStatus.NOT_FOUND, "Yayın listesi bulunamadı"),

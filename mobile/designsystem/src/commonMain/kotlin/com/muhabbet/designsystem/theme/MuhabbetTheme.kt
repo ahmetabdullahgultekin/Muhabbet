@@ -24,6 +24,36 @@ object MuhabbetAlphas {
     const val ScrimOverlay = 0.5f
 
     /**
+     * Opacity of the plate a story viewer puts **between a photograph and its own text**.
+     *
+     * A palette can guarantee contrast against a token. It can guarantee nothing against a
+     * photograph: the status viewer draws a name, a timestamp and a caption straight over media the
+     * user chose, and that media may be a snow field or a night sky. So the text gets a ground of
+     * its own — [MuhabbetSemanticColors.scrim]'s container at this opacity — and the number is
+     * derived rather than picked.
+     *
+     * The derivation, for `scrim.content` (white) against the worst ground a photo can present
+     * (pure white, so the plate is the only thing darkening it):
+     *
+     * ```
+     * ground sRGB           = 1 - alpha
+     * WCAG needs            L(ground) <= (L(white) + 0.05) / 4.5 - 0.05 = 0.1833
+     * inverting the ramp    1 - alpha <= 0.4654
+     *                       alpha     >= 0.5346
+     * ```
+     *
+     * 0.6 clears that with margin: **5.74:1** over a white photo, and more over anything darker.
+     * `StatusScrimContrastTest` recomputes both ends rather than trusting this comment.
+     *
+     * Note what this does **not** license. Every foreground drawn on this plate must be fully
+     * opaque — the same rule [MuhabbetSemanticColors.bubbleDeleted] carries, and for the same
+     * reason (#678): the ground is not the palette's to choose, so alpha cannot be the instrument
+     * for "secondary". A timestamp on a story is made quiet by its type scale, never by fading it
+     * into a photograph.
+     */
+    const val MediaScrim = 0.6f
+
+    /**
      * How far the unfilled part of a progress or result bar falls back from the filled part.
      *
      * A token rather than a number at each bar because the two that exist — the voice-note scrubber
@@ -89,6 +119,17 @@ data class MuhabbetSemanticColors(
     val statusRead: Color,
     val statusDelivered: Color,
     val statusSending: Color,
+
+    /**
+     * The mark on an outgoing message the server refused (#725).
+     *
+     * The one delivery mark that carries colour as well as shape. The note above explains why the
+     * other three do not: they are a progression, the glyph already says how far along it a message
+     * is, and separating them by colour cost the app its contrast floor on the copper bubble. This
+     * one is not on that progression — it means "stopped, and it needs you" — and alarm is the
+     * thing colour is genuinely for. It is measured against the own bubble like the rest.
+     */
+    val statusFailed: Color,
     val callMissed: Color,
     val linkColor: Color,
     val dividerColor: Color,
@@ -113,6 +154,29 @@ data class MuhabbetSemanticColors(
     val bubbleOwnInsetSelected: MuhabbetColorPair,
     val bubbleOtherInset: MuhabbetColorPair,
     val bubbleOtherInsetSelected: MuhabbetColorPair,
+
+    /**
+     * A message that has been deleted for everyone: the tombstone, not a message.
+     *
+     * It is its own ground because it is no longer the conversation's ground. There is no sender
+     * voice left to carry, so it drops both the copper own-bubble wash and the paper incoming
+     * bubble for the theme's quietest neutral container, with the muted foreground that belongs to
+     * it. Every foreground on that bubble — label, timestamp — is this one colour.
+     *
+     * **Both halves are fully opaque, and that is the whole point of the token (#678).** The bubble
+     * used to be `surfaceVariant` at 50% alpha, with the label at 50% alpha on top of that, so half
+     * of whatever the user had chosen as a wallpaper blended into the ground its own label was read
+     * against. Measured through it, the label reached **1.23:1** over a white photo in the dark
+     * theme, and only **2.23:1** on the app's own default light wallpaper — under AA everywhere,
+     * not merely on unusual wallpapers.
+     *
+     * Opacity is the wrong instrument for "muted" whenever the thing behind it is not the palette's
+     * to choose. So the mutedness moved into the colours, and the "deleted" signal that translucency
+     * used to carry moved onto two channels that cost no contrast at all: the italic
+     * `ChatDeletedLabel` and the circle-slash glyph beside it. `DeletedBubbleContrastTest` measures
+     * this pair over every ground a chat can put behind it.
+     */
+    val bubbleDeleted: MuhabbetColorPair,
 
     val unreadBadge: MuhabbetColorPair,
     val chatWallpaper: MuhabbetColorPair,
@@ -155,6 +219,7 @@ val LightSemanticColors = MuhabbetSemanticColors(
     statusRead = MuhabbetPalette.InfoBlue,
     statusDelivered = MuhabbetPalette.Ink.I50,
     statusSending = MuhabbetPalette.Ink.I50,
+    statusFailed = MuhabbetPalette.Danger,
     callMissed = MuhabbetPalette.Danger,
     linkColor = MuhabbetPalette.Copper.C40,
     dividerColor = MuhabbetPalette.Ink.I80,
@@ -168,6 +233,10 @@ val LightSemanticColors = MuhabbetSemanticColors(
     bubbleOwnInsetSelected = MuhabbetColorPair(MuhabbetPalette.Copper.C80, MuhabbetPalette.OnCopperContainerLight),
     bubbleOtherInset = MuhabbetColorPair(MuhabbetPalette.Ink.I95, MuhabbetPalette.Ink.I10),
     bubbleOtherInsetSelected = MuhabbetColorPair(MuhabbetPalette.CopperContainerLight, MuhabbetPalette.OnCopperContainerLight),
+    // A shade below the white incoming bubble, so the tombstone recedes rather than announcing
+    // itself — and far enough below the default wallpaper (I95-ish) to still read as a plate.
+    // I40 on it is 5.73:1; it is the light scheme's own surfaceContainerHighest/onSurfaceVariant.
+    bubbleDeleted = MuhabbetColorPair(MuhabbetPalette.SurfaceHighestLight, MuhabbetPalette.Ink.I40),
     unreadBadge = MuhabbetColorPair(MuhabbetPalette.Copper.C40, Color.White),
     chatWallpaper = MuhabbetColorPair(MuhabbetPalette.WallpaperLight, MuhabbetPalette.Ink.I10),
     inputBar = MuhabbetColorPair(Color.White, MuhabbetPalette.Ink.I10),
@@ -183,6 +252,7 @@ val DarkSemanticColors = MuhabbetSemanticColors(
     statusRead = MuhabbetPalette.InfoBlueOnDark,
     statusDelivered = MuhabbetPalette.Ink.I60,
     statusSending = MuhabbetPalette.Ink.I60,
+    statusFailed = MuhabbetPalette.DangerOnDark,
     callMissed = MuhabbetPalette.DangerOnDark,
     linkColor = MuhabbetPalette.Copper.C80,
     dividerColor = MuhabbetPalette.Ink.I20,
@@ -200,6 +270,10 @@ val DarkSemanticColors = MuhabbetSemanticColors(
     bubbleOwnInsetSelected = MuhabbetColorPair(MuhabbetPalette.Copper.C60, MuhabbetPalette.Ink.I05),
     bubbleOtherInset = MuhabbetColorPair(MuhabbetPalette.Ink.I20, MuhabbetPalette.PaperOnDark),
     bubbleOtherInsetSelected = MuhabbetColorPair(MuhabbetPalette.CopperContainerDark, MuhabbetPalette.Copper.C90),
+    // In a dark theme a neutral container lifts rather than sinks — a tombstone one rung above the
+    // incoming bubble reads as inert, where one rung below it would read as a hole. I70 on I20 is
+    // 6.43:1; again the scheme's own surfaceContainerHighest/onSurfaceVariant.
+    bubbleDeleted = MuhabbetColorPair(MuhabbetPalette.Ink.I20, MuhabbetPalette.Ink.I70),
     unreadBadge = MuhabbetColorPair(MuhabbetPalette.Copper.C70, MuhabbetPalette.Ink.I05),
     chatWallpaper = MuhabbetColorPair(MuhabbetPalette.Ink.I00, MuhabbetPalette.PaperOnDark),
     inputBar = MuhabbetColorPair(MuhabbetPalette.Ink.I15, MuhabbetPalette.PaperOnDark),
@@ -213,6 +287,9 @@ val DarkSemanticColors = MuhabbetSemanticColors(
 val OledSemanticColors = DarkSemanticColors.copy(
     bubbleOther = MuhabbetColorPair(MuhabbetPalette.Ink.I00, MuhabbetPalette.PaperOnDark),
     bubbleOtherInset = MuhabbetColorPair(MuhabbetPalette.Ink.I10, MuhabbetPalette.PaperOnDark),
+    // One rung below the dark theme's, because every OLED surface starts a rung lower. I70 on I15
+    // is 7.45:1.
+    bubbleDeleted = MuhabbetColorPair(MuhabbetPalette.Ink.I15, MuhabbetPalette.Ink.I70),
     chatWallpaper = MuhabbetColorPair(Color.Black, MuhabbetPalette.PaperOnDark),
     inputBar = MuhabbetColorPair(MuhabbetPalette.Ink.I00, MuhabbetPalette.PaperOnDark),
     inputField = MuhabbetColorPair(MuhabbetPalette.Ink.I10, MuhabbetPalette.PaperOnDark),
