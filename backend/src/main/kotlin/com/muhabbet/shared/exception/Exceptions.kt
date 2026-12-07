@@ -134,6 +134,22 @@ enum class ErrorCode(val httpStatus: HttpStatus, val defaultMessage: String) {
     ),
     COMMUNITY_INVALID_NAME(HttpStatus.BAD_REQUEST, "Geçersiz topluluk adı"),
 
+    // Community invite links (#387, #416). The three generic INVITE_LINK_* codes above are shared
+    // with group links deliberately — "not found", "expired" and "used up" mean exactly the same
+    // thing to the person holding the token, and the app already has copy for them. Only the three
+    // below say something a group link never needs to say.
+    COMMUNITY_INVITE_LIMIT_REACHED(
+        HttpStatus.CONFLICT,
+        "Bu topluluk için çok fazla etkin davet bağlantısı var, önce birini iptal edin"
+    ),
+    COMMUNITY_INVITE_INVALID_MAX_USES(
+        HttpStatus.BAD_REQUEST,
+        "Davet bağlantısının kullanım sınırı geçersiz"
+    ),
+    COMMUNITY_INVITE_INVALID_EXPIRY(
+        HttpStatus.BAD_REQUEST,
+        "Davet bağlantısının son kullanma tarihi geçmişte olamaz"
+    ),
     // #446: names are unique per creator, not globally — two different people may both call a
     // community "Aile". 409 rather than 400: the request is well-formed and would have been
     // accepted a moment earlier, which is also what tells the client to offer a different name

@@ -44,6 +44,7 @@ fun CommunityDetailScreen(
     var detail by remember { mutableStateOf<CommunityDetailResponse?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var showAddGroupSheet by remember { mutableStateOf(false) }
+    var showInviteSheet by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
     // #446: only the server knows whether a name is already taken, so this is filled in after a
     // failed save and shown against the dialog's name field rather than as a snackbar.
@@ -99,6 +100,18 @@ fun CommunityDetailScreen(
             excludeConversationIds = current.groups.map { it.conversationId }.toSet(),
             onDismiss = { showAddGroupSheet = false },
             onGroupAdded = { scope.launch { loadDetail() } },
+            snackbarHostState = snackbarHostState,
+            communityRepository = communityRepository
+        )
+    }
+
+    // Gated on canManage at the call site AND in CommunityDetailContent, which is what decides
+    // whether the row is even drawn. The server refuses a plain member either way; hiding it keeps
+    // the app from offering a control that can only 403.
+    if (showInviteSheet && canManage) {
+        CommunityInviteSheet(
+            communityId = communityId,
+            onDismiss = { showInviteSheet = false },
             snackbarHostState = snackbarHostState,
             communityRepository = communityRepository
         )
@@ -268,6 +281,7 @@ fun CommunityDetailScreen(
                 canManage = canManage,
                 contentPadding = padding,
                 onMembersClick = { onMembersClick(communityId) },
+                onInviteClick = { showInviteSheet = true },
                 onAddGroupClick = { showAddGroupSheet = true },
                 onGroupClick = onGroupClick,
                 onRemoveGroupClick = { groupPendingRemoval = it }
