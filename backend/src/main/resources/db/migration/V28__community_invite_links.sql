@@ -1,5 +1,5 @@
 -- =====================================================
--- Muhabbet — V23: the only way a community can gain a second member
+-- Muhabbet — V28: the only way a community can gain a second member
 -- =====================================================
 --
 -- Eight communities exist in production. Every one has exactly one member and zero groups (#407),

@@ -239,7 +239,7 @@ class CommunityPersistenceAdapterIntegrationTest {
     //
     // These run here rather than as mocked unit tests because everything they check is the database
     // or Spring Data itself: derived query names that are only validated when the repository boots,
-    // and V23's `ON DELETE CASCADE`. A mock agrees with whatever it is told, which is exactly how
+    // and V28's `ON DELETE CASCADE`. A mock agrees with whatever it is told, which is exactly how
     // #360 shipped a DELETE that Spring Data had silently built as a SELECT.
 
     @Test
@@ -339,7 +339,7 @@ class CommunityPersistenceAdapterIntegrationTest {
 
     @Test
     fun `should cascade-remove invite links when a community is deleted`() {
-        // V23 declares `community_id ... ON DELETE CASCADE`, unlike group_invite_links. Without it
+        // V28 declares `community_id ... ON DELETE CASCADE`, unlike group_invite_links. Without it
         // the community delete would fail on the foreign key, and live tokens would outlive their
         // community.
         val saved = inviteLinkRepository.save(
@@ -350,6 +350,7 @@ class CommunityPersistenceAdapterIntegrationTest {
 
         assertNull(inviteLinkRepository.findById(saved.id))
         assertNull(inviteLinkRepository.findByToken("t-cascade"))
+    }
 
     // ─── #446: one community name per creator ────────────────────────
     //
