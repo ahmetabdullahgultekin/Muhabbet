@@ -1,5 +1,11 @@
 # Muhabbet — Quality Assurance Engineering
 
+> **SNAPSHOT — February 14, 2026; re-checked but not rewritten 2026-11-29.** The method documents in
+> this directory are still useful; the **numbers are not current**. Test counts, coverage estimates
+> and latency figures below describe a Feb 2026 tree. Measure instead of quoting: backend results in
+> `backend/build/test-results/test/*.xml`, shared in `shared/build/test-results/jvmTest/*.xml`. The
+> project has since shipped 0.3.10 and the current state lives in `ROADMAP.md` → "Where we are".
+
 > **Last Updated**: February 14, 2026
 > **Project Phase**: Post-MVP, Pre-Beta
 > **QA Owner**: Engineering Team

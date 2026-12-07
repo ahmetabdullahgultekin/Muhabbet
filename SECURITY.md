@@ -2,9 +2,13 @@
 
 ## Supported Versions
 
+Only the most recent release receives security fixes. The current release is `v0.3.10`
+(2026-08-18). Older 0.1.x/0.2.x/0.3.x builds are unsupported.
+
 | Version | Supported |
 |---------|-----------|
-| 0.1.x   | Yes       |
+| 0.3.10  | Yes       |
+| older   | No        |
 
 ## Reporting a Vulnerability
 

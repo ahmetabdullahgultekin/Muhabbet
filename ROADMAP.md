@@ -3,7 +3,38 @@
 This file answers three questions that kept coming up: **what ships in which version**, **how we
 decide that**, and **what "done" means**. The issue tracker is the inventory; this is the method.
 
-Last revised 2026-08-16.
+Last revised 2026-11-29.
+
+---
+
+## Where we are — measured 2026-11-29
+
+Every number below was read from the repository and the GitHub API on 2026-11-29, not carried
+forward from an earlier revision. Re-measure before quoting them again.
+
+- **Latest release: `v0.3.10`**, tagged 2026-08-18 and published 2026-08-21. It is the last of the
+  eleven `v0.3.x` tags and the last release cut. **Nothing has been released in the ~14 weeks since**,
+  while work continued on `dev` (the integration branch) and merged to `main` through PRs.
+- **`v0.3.7` remains withdrawn** — it crashed on launch for every user (#633); `v0.3.8` exists to
+  undo it. Release notes for both say so; keep that honesty in the record.
+- **The tracker holds 425 open and 230 closed issues.** Milestone counters (which include pull
+  requests): `0.4.0 — Installable` 0 open / 24 closed, `0.4 — the app tells the truth` 16 open /
+  34 closed, `0.5.0 — Honest` 50 open, `0.6.0 — Reachable` 60 open, `0.7.0 — Live` 19 open,
+  `1.0.0 — Encrypted` 8 open. The Tier 1/2/3 thematic milestones are all empty.
+- **`0.4.0 — Installable` has no open items but was never released as 0.4.0.** Either its exit
+  criteria were absorbed into the 0.3.x patches or the release step was skipped; the tracker alone
+  cannot tell you which, and this document will not guess. Resolve it before promising 0.4.0.
+- **Two overlapping "truth" milestones exist** (`0.4 — the app tells the truth` and
+  `0.5.0 — Honest`) plus a version-numbered `0.4.0 — Installable`. The rule at the top of this file
+  says the version milestone wins, but here the numbering and the questions disagree. Collapsing them
+  is an owner decision, not an agent's.
+- **The toolchain on `main` today:** Kotlin 2.4.10, Spring Boot 4.1.0, Gradle wrapper 9.7.0,
+  `compileSdk`/`targetSdk` 36, `minSdk` 26, `versionName` 0.3.10 (`versionCode` 15), 22 Flyway
+  migrations (V1–V22). Any document that still says Kotlin 2.3.x, Spring Boot 4.0.x or Gradle 9.4.1
+  is describing a build that no longer exists.
+- **Verification is still asymmetric.** CI runs backend, shared and mobile builds; the Windows dev
+  machine has an emulator (`emulator-5554`) and the Hetzner build host does not. The rule from 0.3.7
+  stands: a green CI build proves the app compiles, not that it starts.
 
 ---
 
@@ -30,6 +61,7 @@ unmilestoned — that is the backlog, and it is allowed to be large.
 | Milestone | The question it answers |
 |---|---|
 | **0.4.0 — Installable** | Can someone who is not us install it, update it, and use it for a day without hitting a crash or a dead control? |
+| **0.4 — the app tells the truth** | Does every control the app shows either work or not get shown? (The milestone the 0.3.7–0.3.10 work was actually filed under.) |
 | **0.5.0 — Honest** | Does every control the app shows either work or not get shown? |
 | **0.6.0 — Reachable** | Can an existing user bring a new one in, and can a new user find someone to talk to? |
 | **0.7.0 — Live** | Does a call connect, carry audio both ways, and appear in history? |

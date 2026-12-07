@@ -1,6 +1,12 @@
 # Muhabbet — Final Decision Summary
 ### All Architectural & Technical Decisions
 
+> **HISTORICAL — last substantive update 2026-02-11, checked 2026-11-29.** This is the decision log
+> as it stood in Feb 2026. Decisions have since moved: the production API host is
+> `muhabbet-api.rollingcatsoftware.com` (not the domain named below), `docs/whatsapp-ui-clone-spec.md`
+> is superseded by `docs/design/muhabbet-design-system.md`, and the toolchain is Kotlin 2.4.10 /
+> Spring Boot 4.1.0 / Gradle 9.7.0. Later decisions live in `docs/adr/`.
+
 ---
 
 ## Project Identity

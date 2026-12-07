@@ -1,5 +1,22 @@
 # Muhabbet — Project Context
 
+> ## Current state — 2026-11-29
+>
+> **Latest release: `v0.3.10`** (tagged 2026-08-18, published 2026-08-21), `versionName` 0.3.10 /
+> `versionCode` 15. No release since. `v0.3.7` is withdrawn (#633). Open issues: 425; closed: 230.
+> Toolchain on `main`: Kotlin 2.4.10, Spring Boot 4.1.0, Gradle 9.7.0, `compileSdk`/`targetSdk` 36,
+> `minSdk` 26, 22 Flyway migrations (V1–V22). Branches: `dev` is the integration branch, `main` is
+> release; work branches are `feat/`, `fix/`, `docs/`, `ci/`, `chore/` cut from `dev`.
+>
+> Measured status, milestones and the open decisions: [`ROADMAP.md`](ROADMAP.md) → "Where we are".
+> Documentation index: [`docs/INDEX.md`](docs/INDEX.md). Release plan:
+> [`docs/RELEASE_PLAN.md`](docs/RELEASE_PLAN.md).
+>
+> **The long "Current Phase" narrative below is historical.** It records what was believed in
+> Feb–Jun 2026 and is corrected in place by the boxes above it. Do not read a "DONE" below as
+> present-day truth without checking the code; the 2026-08-15 audit established that "DONE" in this
+> file meant "the code was written", never "it was seen working".
+
 ## What Is This?
 Muhabbet is a domestic Turkish messaging platform (WhatsApp alternative). Privacy-first, KVKK-compliant, designed for Turkey's 85M population. Currently in MVP phase — solo engineer, fast iteration.
 
@@ -43,8 +60,12 @@ module/
 - `auth` — **DONE** — OTP via Twilio Verify in prod (`SMS_PROVIDER=twilio-verify`; MockOtpSender/Netgsm adapters also exist), JWT HS256, device management, phone hash for contact sync
 - `messaging` — **DONE** — Send/receive messages, delivery status, conversation management, WebSocket real-time, cursor pagination, backup, bots, channel analytics
 - `media` — **DONE** — Upload/download via MinIO (S3 API), thumbnail generation, pre-signed URLs via nginx proxy
-- `presence` — **DONE** — Online/offline tracking via Redis (TTL-based keys), typing indicators, last seen persistence
-- `notification` — **DONE** — Push notifications via FCM (FcmPushNotificationAdapter), push token registration
+- **Presence and push notifications are not separate modules.** They are ports/adapters inside
+  `messaging`: `messaging/domain/port/out/PresencePort.kt` with `RedisPresenceAdapter`, and
+  `PushNotificationPort.kt` with `FcmPushNotificationAdapter` / `NoOpPushNotificationAdapter`.
+  There is no `presence/` or `notification/` package under `com.muhabbet`. (An earlier revision of
+  this file listed them as modules; the four backend modules are `auth`, `messaging`, `media`,
+  `moderation`, plus the cross-cutting `shared` package.)
 - `moderation` — **DONE** — Report/block system (BTK Law 5651), admin review workflows
 - `user` — Profile endpoints in auth module for now (`GET/PATCH /users/me`)
 
@@ -182,12 +203,12 @@ Uses `kotlinx.serialization` for JSON — same serialization on both sides.
 | Component | Technology |
 |-----------|-----------|
 | Language | Kotlin 2.4.10 (everywhere) |
-| Backend framework | Spring Boot 4.0.6 |
+| Backend framework | Spring Boot 4.1.0 |
 | Mobile framework | CMP (Compose Multiplatform) |
 | Database | PostgreSQL 16 |
 | Cache | Redis 7 |
 | Media storage | MinIO (S3-compatible) |
-| Build system | Gradle 9.4.1 (Kotlin DSL) |
+| Build system | Gradle 9.7.0 (Kotlin DSL) |
 | SMS gateway | Netgsm |
 | Push | FCM (Firebase Cloud Messaging) |
 | Monitoring | SLF4J + Logback (JSON) + Spring Actuator + Sentry |
@@ -250,13 +271,16 @@ Uses `kotlinx.serialization` for JSON — same serialization on both sides.
 
 ## Current Phase
 
-> ## 📄 START HERE: `docs/HANDOFF_2026-08-16.md`
+> ## 📄 START HERE: `docs/INDEX.md`, then `ROADMAP.md` → "Where we are"
 >
-> If you are picking this project up — on another machine, in a new session, or as an agent — read
-> that file first. It carries the context that would otherwise live only in a chat window: what the
-> two-day audit established, the rules that came out of it, what is verified versus merely compiled,
-> the environment facts that cost an hour each to rediscover (signing key location, read-only SSH,
-> why prod OTPs cannot be read from the log), and what to check on a real phone first.
+> `docs/INDEX.md` is the map of which document is authoritative for what. `ROADMAP.md`'s measured
+> section is the one place that says where the project stands today; the narrative below is history.
+>
+> `docs/HANDOFF_2026-08-16.md` is still worth reading for **why** the rules exist — what the two-day
+> audit established, what is verified versus merely compiled, and the environment facts that cost an
+> hour each to rediscover (signing key location, read-only SSH, why prod OTPs cannot be read from the
+> log). It is **historical**: its "no emulator on this host" statement is about the Hetzner build
+> host only, and the Windows dev machine does have one. Corrected in place below.
 >
 > The issue tracker is the inventory: `gh issue list -R ahmetabdullahgultekin/Muhabbet`.
 
@@ -428,7 +452,7 @@ The non-crypto half of companion-device linking is wired behind `muhabbet.multi-
 ## Build & test (what actually runs on the CI host)
 
 - **Toolchain:** JDK 21 (`java -version` → 21), Gradle wrapper **9.7.0**, Kotlin 2.4.10, Spring Boot
-  4.0.6. Run `./gradlew` from repo root.
+  4.1.0. Run `./gradlew` from repo root.
 - **Backend tests:** `./gradlew :backend:test` — JUnit5 + MockK + Testcontainers + ArchUnit.
   **Without Docker the baseline was 672 / 10 at `dev` on 2026-08-17** — and it was 539 the day
   before, and 416 for months before that. It moves every day. **Measure it, do not read it here.**
@@ -614,7 +638,7 @@ is not evidence that it works.
 ### Implementation Architecture
 
 #### SQLDelight Offline Cache
-- **Plugin**: `app.cash.sqldelight:2.2.1` (already declared in root build.gradle.kts)
+- **Plugin**: `app.cash.sqldelight:2.3.2` (declared in root `build.gradle.kts`)
 - **Schema**: `MuhabbetDatabase.sq` with tables: `CachedConversation`, `CachedMessage`, `PendingMessage`
 - **Pattern**: Repository-level cache — repositories check local DB first, fetch from API on miss, write-through on success
 - **Offline queue**: `PendingMessage` table stores unsent messages, drained on WS reconnect

@@ -16,10 +16,10 @@ Turkey-focused messaging platform. Privacy-first, KVKK-compliant, and implemente
 
 | Layer | Tech |
 |---|---|
-| Backend | Spring Boot 4, Kotlin 2.3.10, PostgreSQL 16, Redis 7, MinIO |
+| Backend | Spring Boot 4.1, Kotlin 2.4.10, PostgreSQL 16, Redis 7, MinIO |
 | Mobile | Compose Multiplatform, Ktor, Koin, Decompose, SQLDelight |
 | Shared | Kotlin Multiplatform + `kotlinx.serialization` |
-| Infra | Docker Compose, nginx, GitHub Actions |
+| Infra | Docker Compose, Traefik, GitHub Actions |
 
 ## Project Layout
 
@@ -78,10 +78,12 @@ curl http://localhost:8080/actuator/health
 
 ## Documentation
 
+- Documentation index: [`docs/INDEX.md`](docs/INDEX.md)
 - API Contract: [`docs/api-contract.md`](docs/api-contract.md)
 - Roadmap: [`ROADMAP.md`](ROADMAP.md)
+- Release plan: [`docs/RELEASE_PLAN.md`](docs/RELEASE_PLAN.md)
 - Changelog: [`CHANGELOG.md`](CHANGELOG.md)
-- Privacy policy: [`docs/privacy-policy.md`](docs/privacy-policy.md)
+- Legal documents (privacy policy, KVKK disclosures, terms): [`docs/legal/`](docs/legal/)
 - QA docs: [`docs/qa/`](docs/qa/)
 
 ## Contributing & Security
