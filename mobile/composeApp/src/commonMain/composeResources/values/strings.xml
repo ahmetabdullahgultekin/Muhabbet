@@ -16,6 +16,10 @@
     <string name="error_send_too_long">Mesaj çok uzun. Kısaltıp tekrar deneyin.</string>
     <string name="error_send_not_member">Artık bu konuşmanın üyesi değilsiniz</string>
     <string name="error_send_announcement_only">Bu grupta sadece yöneticiler mesaj gönderebilir</string>
+    <!-- The refusal that used to reach the sender as nothing at all (#725): too many messages too
+         quickly. It says what to do, because the alternative the user reaches for is to send it
+         again, which is the one thing that makes it worse. -->
+    <string name="error_send_rate_limited">Çok hızlı mesaj gönderiyorsunuz. Biraz bekleyip tekrar deneyin.</string>
     <string name="cancel">İptal</string>
     <string name="save">Kaydet</string>
     <string name="delete">Sil</string>
@@ -119,7 +123,6 @@
     <string name="start_by_number_searching">Aranıyor…</string>
     <string name="start_by_number_not_registered">Bu numara Muhabbet'te kayıtlı değil.</string>
     <string name="start_by_number_invite">Muhabbet'e davet et</string>
-    <string name="start_by_number_invite_text">Muhabbet'te bana ulaşabilirsin. Muhabbet, KVKK uyumlu yerli mesajlaşma uygulamasıdır.</string>
     <string name="start_by_number_own_number">Bu sizin kendi numaranız.</string>
 
     <!-- Choosing people without handing over the address book (#520) -->
@@ -402,6 +405,21 @@
         <item quantity="other">%1$d öğe</item>
     </plurals>
 
+    <!-- Storage detail screen (#546) -->
+    <string name="storage_open_detail">Depolamayı yönet</string>
+    <string name="storage_device_section">Bu cihazda</string>
+    <string name="storage_device_cache">Önbellek</string>
+    <string name="storage_device_cache_subtitle">İndirilen fotoğraf, küçük resim ve ses kopyaları ile gönderilmeyi bekleyen geçici dosyalar. Silmek hiçbir mesajı kaldırmaz; gerektiğinde yeniden indirilir.</string>
+    <string name="storage_device_measuring">Hesaplanıyor…</string>
+    <string name="storage_free_up">Yer aç</string>
+    <string name="storage_free_up_confirm_title">Önbellek temizlensin mi?</string>
+    <string name="storage_free_up_confirm_body">İndirilen kopyalar silinir. Mesajlarınız, medyanız ve ayarlarınız cihazda kalır.</string>
+    <string name="storage_freed">%1$s yer açıldı</string>
+    <string name="storage_server_section">Sunucuda</string>
+    <string name="storage_server_explanation">Gönderdiğiniz medyanın sunucuda kapladığı yer. Bu dosyalar telefonunuzda değildir; silinmeleri cihazınızda yer açmaz.</string>
+    <string name="storage_server_not_deletable">Bu dosyalar buradan silinemiyor: aynı dosyalar karşı taraftaki sohbetlerde de görünüyor ve sunucu tarafında silme henüz yok.</string>
+    <string name="storage_no_per_chat">Sohbet başına döküm henüz yok: sunucu yüklenen medyayı hangi sohbete ait olduğunu kaydetmeden saklıyor.</string>
+
     <!-- Calls -->
     <string name="calls_title">Aramalar</string>
     <string name="call_incoming">Gelen Arama</string>
@@ -533,6 +551,10 @@
     <string name="status_sent">Gönderildi</string>
     <string name="status_delivered">İletildi</string>
     <string name="status_read">Okundu</string>
+    <string name="status_failed">Gönderilemedi</string>
+
+    <!-- Offered on a message the server refused, and only on that one (#725). -->
+    <string name="chat_context_retry">Tekrar gönder</string>
 
     <!-- Call screen -->
     <string name="call_switch_camera">Kamerayı Değiştir</string>
@@ -579,7 +601,6 @@
     <string name="two_step_description">Hesabınızı korumak için 6 haneli PIN oluşturun</string>
     <string name="two_step_pin_hint">6 haneli PIN</string>
     <string name="two_step_confirm_pin">PIN'i onaylayın</string>
-    <string name="two_step_email_hint">Kurtarma e-postası (isteğe bağlı)</string>
     <string name="two_step_enable">Etkinleştir</string>
     <string name="two_step_disable">Devre Dışı Bırak</string>
     <string name="two_step_enabled">İki adımlı doğrulama etkin</string>
@@ -588,10 +609,11 @@
     <string name="two_step_disabled">İki adımlı doğrulama kapatıldı</string>
     <string name="two_step_current_pin">Mevcut PIN</string>
     <string name="two_step_status_unavailable">İki adımlı doğrulamanın açık mı kapalı mı olduğu öğrenilemedi</string>
-    <string name="two_step_not_enforced_note">Not: PIN şimdilik yalnızca kaydediliyor, girişte henüz sorulmuyor.</string>
+    <string name="two_step_no_recovery_warning">PIN'inizi unutursanız hesabınıza yeni bir cihazdan giremezsiniz. Sıfırlama yöntemi henüz yok.</string>
     <string name="two_step_error_already_enabled">İki adımlı doğrulama zaten açık</string>
     <string name="two_step_error_pin_invalid">PIN doğru değil</string>
     <string name="two_step_error_not_enabled">İki adımlı doğrulama açık değil</string>
+    <string name="two_step_error_locked">Çok fazla hatalı PIN denemesi. Bir süre sonra tekrar deneyin.</string>
     <string name="two_step_error_session_expired">Oturumunuzun süresi dolmuş. Çıkıp yeniden girin.</string>
 
     <!-- Mute Duration -->
@@ -866,10 +888,15 @@
     <string name="communities_empty">Henüz topluluk yok</string>
     <string name="settings_haptics">Dokunsal geri bildirim</string>
     <string name="settings_haptics_subtitle">Dokunma ve kaydırmalarda titreşim</string>
+    <string name="settings_enter_to_send">Enter tuşu gönderir</string>
+    <string name="settings_enter_to_send_subtitle">Kapalıyken Enter alt satıra geçer. Açıkken Shift+Enter alt satıra geçer.</string>
     <string name="otp_error_invalid">Doğrulama kodu hatalı</string>
     <string name="otp_error_expired">Doğrulama kodunun süresi doldu. Yeni bir kod isteyin.</string>
     <string name="otp_error_max_attempts">Çok fazla hatalı deneme yapıldı. Yeni bir kod isteyin.</string>
     <string name="otp_error_cooldown">Yeni kod istemeden önce biraz bekleyin</string>
+    <string name="otp_two_step_prompt">Bu hesapta iki adımlı doğrulama açık. 6 haneli PIN'inizi girin.</string>
+    <string name="otp_error_two_step_invalid">PIN doğru değil</string>
+    <string name="otp_error_two_step_locked">Çok fazla hatalı PIN denemesi. Bir süre sonra tekrar deneyin.</string>
     <string name="search_failed">Arama yapılamadı</string>
     <string name="status_post_failed">Durum paylaşılamadı</string>
     <!-- Contact-sync consent (KVKK explicit consent, #425) -->
@@ -960,4 +987,15 @@
     <string name="whatsnew_0_3_8_line_1">0.3.7 sürümü açılışta çöküyor, kimsede açılmıyordu. Bu sürüm onu düzeltiyor.</string>
     <string name="whatsnew_0_3_8_line_2">Bir mesajı düzenlemek için 15 dakikanız olduğu artık menüde yazıyor. Süre dolduğunda seçenek pasif görünüyor ve nedenini söylüyor.</string>
     <string name="whatsnew_0_3_8_line_3">Okundu bilgisi ayarının açıklaması yanlıştı. Bu ayarı kapatmak karşı tarafın okundu bilgisini görmenizi engellemez; yalnızca sizinkini paylaşmayı durdurur.</string>
+
+    <!-- Share Muhabbet (#591) -->
+    <string name="share_app_title">Muhabbet'i Paylaş</string>
+    <string name="share_app_subtitle">Arkadaşlarını davet et</string>
+    <string name="share_app_text">Muhabbet'i deniyorum — Türkiye'de geliştirilen, gizliliğe önem veren bir mesajlaşma uygulaması. Sen de gel: %1$s</string>
+    <string name="contacts_none_found_invite_hint">Rehberindeki kimse henüz Muhabbet kullanmıyor. İlk davet eden sen ol.</string>
+
+    <!-- Media visibility (#593) -->
+    <string name="settings_media_visibility">Medya görünürlüğü</string>
+    <string name="settings_media_visibility_subtitle">Açıkken, bundan sonra gelen fotoğraf ve videolar telefonunun galerisine kaydedilir. Tek seferlik ve kaybolan medya kaydedilmez.</string>
+
 </resources>

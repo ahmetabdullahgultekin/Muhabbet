@@ -34,6 +34,49 @@ interface TokenStorage {
     // default would silently disable haptics app-wide with nothing to show for it.
     fun getHapticsEnabled(): Boolean
     fun setHapticsEnabled(enabled: Boolean)
+
+    /**
+     * Whether pressing Enter in the chat composer sends the message (#516).
+     *
+     * Defaults to **true** — the messenger convention, and what the issue asked for — so a device
+     * that has never opened the setting behaves like WhatsApp does out of the box. The alternative
+     * is not "Enter does nothing": with this off, Enter inserts a newline, which is what the field
+     * did before the setting existed.
+     *
+     * Abstract, for the eighth time in this file and for the same reason as every neighbour that
+     * says so. A defaulted no-op getter returning false would leave Enter inserting newlines on
+     * every device forever while the switch in Settings appeared to move — which is precisely the
+     * class of defect (#377, #378, #380, #383) the 2026-08-15 audit found a whole screen of, and it
+     * would compile. Store and read, or fail to build.
+     *
+     * A per-device preference, deliberately not synced to the account: which key sends is a property
+     * of the keyboard in front of you, and the right answer on a laptop is often the wrong one on a
+     * phone.
+     */
+    fun getEnterToSend(): Boolean
+    fun setEnterToSend(enabled: Boolean)
+
+    /**
+     * Whether media received in chats is copied into the phone's own gallery (#593).
+     *
+     * Defaults to **false**, unlike WhatsApp's equivalent. Two reasons, and neither is timidity:
+     * writing someone's chat photos into a shared album that every other app on the phone can read
+     * is a privacy decision this app does not get to make on their behalf, and a default-on switch
+     * would have started copying received photos out of the sandbox on every existing install the
+     * moment they updated, without anyone being asked. It is also permission-bearing below API 29,
+     * and a default that needs a permission the user never granted is a setting that silently does
+     * nothing.
+     *
+     * Abstract, for the same reason as every neighbour that says so. A defaulted no-op would read
+     * back false forever, so the switch in Settings would move and no photo would ever reach the
+     * gallery — the #377/#378/#380 failure exactly, and it would compile.
+     *
+     * A per-device preference, deliberately not synced to the account: which phone's gallery holds
+     * your chat photos is a property of the phone, not of the person.
+     */
+    fun getSaveMediaToGallery(): Boolean
+    fun setSaveMediaToGallery(enabled: Boolean)
+
     fun getLastSyncTimestamp(): String? = null
     fun setLastSyncTimestamp(timestamp: String) {}
 
