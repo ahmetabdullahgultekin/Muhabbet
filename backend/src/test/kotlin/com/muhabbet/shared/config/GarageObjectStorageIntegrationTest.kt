@@ -150,10 +150,16 @@ class GarageObjectStorageIntegrationTest {
     }
 
     @Test
-    fun bucketExists_WhenRegionLeftBlank_ShouldDiscoverGaragesRegion() {
+    fun bucketExists_WhenRegionLeftBlank_ShouldBeRejectedWithGaragesRegionNamed() {
+        // The SDK (9.x) no longer finds the region from the store: it signs for us-east-1, and Garage answers
+        // with the region it expects. Production therefore states MINIO_REGION=garage.
         val client = ObjectStorageClientFactory.create(storage(region = null))
 
-        assertTrue(client.bucketExists(BucketExistsArgs.builder().bucket(BUCKET).build()))
+        val error = assertThrows<io.minio.errors.ErrorResponseException> {
+            client.bucketExists(BucketExistsArgs.builder().bucket(BUCKET).build())
+        }
+
+        assertTrue(error.message.orEmpty().contains("garage"))
     }
 
     @Test

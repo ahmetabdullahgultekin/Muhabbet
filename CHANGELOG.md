@@ -17,7 +17,7 @@ breaking changes; 1.0.0 is reserved for the first release that ships end-to-end 
   before anything is replaced. The base `application.yml` carries no endpoint or credential
   default either; the local MinIO credentials live in `application-dev.yml`.
 - **`MINIO_REGION` and `MINIO_PATH_STYLE`.** Garage signs only for its own region (`garage`); the
-  region is now stated instead of discovered. Path-style stays the default.
+  region is now stated, because the SDK signs for us-east-1 when it is blank and Garage rejects that. Path-style stays the default.
 - **`minio-init` is gone.** Infra provisions the bucket, a key scoped to it and the anonymous read
   of `thumbnails/`. The backend no longer tries to create the bucket (the app key may not); it
   checks once at startup, logs an error if the bucket is missing, and the media health component

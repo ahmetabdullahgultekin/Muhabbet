@@ -67,7 +67,7 @@ class ObjectStorageClientFactoryTest {
     }
 
     @Test
-    fun bind_WhenOptionalVariablesAbsent_ShouldDefaultToDiscoveredRegionAndPathStyle() {
+    fun bind_WhenOptionalVariablesAbsent_ShouldDefaultToNoRegionAndPathStyle() {
         val storage = Binder(MapConfigurationPropertySource(mapOf("muhabbet.media.minio.bucket" to "media")))
             .bind("muhabbet.media", MediaProperties::class.java).get().minio
 

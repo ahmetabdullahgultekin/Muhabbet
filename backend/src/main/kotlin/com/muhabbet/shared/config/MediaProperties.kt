@@ -52,7 +52,7 @@ data class MediaProperties(
         val accessKey: String = "",
         val secretKey: String = "",
         val bucket: String = "muhabbet-media",
-        /** Signing region. Blank lets the SDK discover it; Garage needs `garage`. */
+        /** Signing region. Blank signs for us-east-1, which MinIO accepts and Garage rejects; Garage needs `garage`. */
         val region: String? = null,
         /** `http://host/bucket/key` when true, `http://bucket.host/key` when false. */
         val pathStyle: Boolean = true
